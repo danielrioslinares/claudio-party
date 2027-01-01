@@ -15,7 +15,7 @@ import secrets
 import shutil
 import threading
 
-from common import net, profile
+from common import net, profile, voice
 
 from . import VERSION, paths, wire
 from .analyse import FORMAT, ORDER
@@ -214,6 +214,7 @@ class PC:
     def __init__(self, number, link=None, name=""):
         self.number, self.link, self.name = number, link, name                    # name: of who is signed in there, until somebody takes a seat
         self.seats, self.ready, self.share, self.loaded, self.result, self.asked = [], False, 0.0, False, None, False
+        self.talk = voice.Limit()
 
     @property
     def called(self):
@@ -234,6 +235,7 @@ class Session:
         self.pcs, self.song, self.play, self.closed = {}, None, None, False      # play: the shared.Shared of the song that is being played
         self.ready, self._told = False, None
         self.paused_by = None                                # the number of the PC that paused the song
+        self.talk = None                                     # the voice chat, see common/voice.py
 
     # what the screens ask
     @property
@@ -256,7 +258,26 @@ class Session:
                 self.wrong(link, problem)
             if self.closed:
                 return
+        if bool(self.others) != bool(self.talk):             # the microphone is only open while somebody is there
+            self.quiet() if self.talk else self.speak()
         self.look_after()
+
+    def speak(self):
+        self.talk = voice.Voice(self.said)
+
+    def quiet(self):
+        if self.talk:
+            self.talk.close()
+            self.talk = None
+
+    def heard(self, number, text):
+        if self.talk:
+            self.talk.hear(number, text)
+
+    def talking(self):
+        """The names of those who talk right now."""
+        found = self.talk.talking() if self.talk else ()
+        return [pc.called for n, pc in sorted(self.pcs.items()) if (voice.ME if n == self.me else n) in found]
 
     def wrong(self, link, problem):
         """A message that makes no sense is left out."""
@@ -306,6 +327,12 @@ class Host(Session):
             if pc.link and n != but:
                 pc.link.send(message)
 
+    def said(self, text, number=0):
+        """Somebody's words go to all the others. Comes from the thread of the voice chat too."""
+        for pc in list(self.pcs.values()):
+            if pc.link and pc.number != number:
+                pc.link.send({"t": "voice", "pc": number, "v": text}, True)
+
     def receive(self, link, message):
         pc = next((p for p in self.pcs.values() if p.link is link), None)
         if message is None:
@@ -328,6 +355,10 @@ class Host(Session):
                 link.send({"t": "song", **self.about})
         elif pc is None:
             link.close()
+        elif kind == "voice":
+            if voice.fits(message["v"]) and pc.talk.ok():
+                self.said(message["v"], pc.number)
+                self.heard(pc.number, message["v"])
         elif kind == "seats":
             pc.seats, pc.ready = [clean_seat(s) for s in message["seats"][:PEOPLE]], message["ready"] is True
         elif kind == "want" and self.about and message["folder"] == self.about["folder"]:
@@ -455,6 +486,7 @@ class Host(Session):
 
     def close(self):
         self.closed = True
+        self.quiet()
         self.door.close()
         self.tell({"t": "no", "why": "The host has ended the game"})
         for pc in self.others:
@@ -487,6 +519,10 @@ class Guest(Session):
         if self.link:
             self.link.send(message)
 
+    def said(self, text):
+        if self.link:
+            self.link.send({"t": "voice", "v": text}, True)
+
     def receive(self, link, message):
         if message is None:
             return self.end("The connection to the host is gone" if self.pcs else "The host did not let you in")
@@ -499,6 +535,8 @@ class Guest(Session):
         kind, app = message["t"], self.app
         if kind == "no":
             self.end(_name(message["why"], 160))
+        elif kind == "voice":
+            self.heard(int(message["pc"]), message["v"])
         elif kind == "welcome":
             self.me, self.state = int(message["pc"]), ""
         elif kind == "lobby":
@@ -591,6 +629,7 @@ class Guest(Session):
 
     def close(self):
         self.closed = True
+        self.quiet()
         for name, value in self.saved.items():               # the mode was the host's
             setattr(self.app, name, value)
         if self.arriving:

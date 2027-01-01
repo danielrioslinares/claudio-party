@@ -1,5 +1,14 @@
 # Changes
 
+## 0.2
+
+- Talk to each other while you play, in ClaudioSurf, ClaudioWars, Claudiorillo and Cluno. The microphone is open as soon as somebody else is in the game, and only words are sent, not silence. F4 turns your microphone off and on, F5 the voices of the others.
+- In ClaudioWars you only hear who is near, from where they are, and dulled by walls and closed doors.
+- Cluno has a new reaction: smiling with a hand over the mouth. It replaces the one with the monocle.
+- Cluno has a new card, the J: whoever is the last to touch it takes 2. The host can ban cards in the match settings. At the end of a round you see how often everybody cheated, and how.
+- In Cluno, only the eyes give away who peeks, cards you owe can be taken all at once, and CLUNO! is said by itself.
+- Everybody needs the new version to play together.
+
 ## 0.1
 
 - Five games in one window: ClaudioSurf, Claudio Hero, ClaudioWars, Claudiorillo and Cluno.

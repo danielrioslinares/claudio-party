@@ -10,3 +10,4 @@ Read `NOTES.md` two folders up first. Written on 29 December 2026 from reading t
 - Network: the host runs the server. One JSON message per line over TCP, rooms on the LAN are found by UDP, the router is asked by UPnP (`common/net.py`, miniupnpc is gone). Not encrypted.
 - `python -m claudiorillo.net` is a server without a window.
 - `python test_claudiorillo.py` plays whole games: the rules, two computers, and every page of the window. With `CLAUDIORILLO_PICTURES=folder` it saves pictures.
+- Version 0.5 (1 January 2027, protocol 4): talking while playing, see `NOTES.md` two folders up. Message `voice` in `net.py`, which passes it on without asking the room. In `app.py`: `company` opens and closes the microphone, `switches` are the two buttons in the bar, and who talks has a green ring (`portrait`). The artist can talk too: whether they give the word away is up to them.

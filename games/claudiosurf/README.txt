@@ -240,6 +240,8 @@ player has them in other lanes, by chance, and other ones in every game.
 P or Esc     pause
 + and -      if the boxes come too late or too early for the music
 O            options (pauses the song)
+F4           online: your microphone on or off
+F5           online: the voices of the others on or off
 F11          full screen
 
 

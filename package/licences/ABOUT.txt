@@ -4,6 +4,7 @@ In this folder
   Godot 4.8 (ClaudioWars)     MIT, parts see file        Godot.txt
                               (downloaded from its makers the first time)
   pygame-ce 2.5.9             LGPL 2.1                   LGPL.txt
+  Opus 1.3.1 (voices)         BSD                        Opus.txt
   Fonts Fredoka, Nunito and Gochi Hand are under the SIL Open Font Licence. It is next to them,
   in launcher, and in the folders of Claudiorillo and Cluno.
   Claudio Hero downloads uv (MIT or Apache 2.0), Python, PyTorch (BSD) and demucs-infer (MIT)

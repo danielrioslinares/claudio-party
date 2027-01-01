@@ -28,7 +28,9 @@ One of you chooses a game and clicks **Host**. The game shows an address, for ex
 
 The host's router has to let the others in. The games ask it to (UPnP). If it can't do that, open port 47800 in the router by hand, for TCP and UDP, once for all games. If your provider shares your address with other homes, use a virtual network like Tailscale.
 
-What goes over the network is not encrypted, and whoever has the address can join.
+You can talk while you play, in all games with others. Your microphone is open as soon as somebody else is in the game. **F4** turns it off and on, **F5** the voices of the others, and the games remember it. In ClaudioWars you only hear who is near. Use headphones: otherwise the others hear themselves, and your music, through your microphone.
+
+What goes over the network, the voices too, is not encrypted, and whoever has the address can join.
 
 ## Profiles
 

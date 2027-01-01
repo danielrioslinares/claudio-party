@@ -5,7 +5,7 @@ os.environ.setdefault("SDL_WINDOWS_DPI_AWARENESS", "permonitorv2")
 import pygame as pg
 from . import i18n, store
 from .i18n import t
-from common import net, profile
+from common import net, profile, voice
 from .net import Client, Finder, Server, VERSION, local_ips
 from .room import Room
 from .sound import Sound
@@ -49,7 +49,8 @@ class App:
         self.sound.voice, self.sound.on = self.set["voice"], self.set["sound"]
         self.screen, self.error, self.note = "home", "", ("", 0)
         self.mode, self.rounds, self.maxp, self.pw, self.joinpw = "guess", 3, 10, "", ""
-        self.server = self.client = None
+        self.server = self.client = self.talk = None
+        self.pressed = None
         self.router, self.finder = None, Finder()
         self.free = None
         self.running, self.full = True, False
@@ -92,6 +93,12 @@ class App:
                 self.full = not self.full
                 pg.display.toggle_fullscreen()
                 self.ui.resize(pg.display.get_surface())
+            elif e.type == pg.KEYDOWN and e.key in (pg.K_F4, pg.K_F5):
+                if self.talk and self.pressed != e.key:        # not again and again while it is held
+                    self.switch("f4" if e.key == pg.K_F4 else "f5")
+                self.pressed = e.key
+            elif e.type == pg.KEYUP:
+                self.pressed = None
         self.network()
         self.ui.block = None
         self.ui.begin(events)
@@ -116,6 +123,38 @@ class App:
     def tell(self, s, secs=3):
         self.note = (s, time.time() + secs)
 
+    # ------------------------------------------------------------ talking
+    def company(self):
+        """The microphone is only open while there is somebody to talk to."""
+        if any(p["on"] and p["id"] != self.st["you"] for p in self.st["players"]):
+            if not self.talk:
+                line = self.client
+                self.talk = voice.Voice(lambda text: line.send({"k": "voice", "v": text}))
+        else:
+            self.quiet()
+
+    def quiet(self):
+        if self.talk:
+            self.talk.close()
+            self.talk = None
+
+    def switch(self, key):
+        self.talk.key(key)
+        self.tell(t("v_" + self.talk.mic if key == "f4" else f"v_sound{int(self.talk.sound)}"))
+
+    def switches(self, u):
+        """Two small buttons in the bar: the own microphone, and the voices of the others."""
+        if not self.talk:
+            return
+        mic, sound = self.talk.mic, self.talk.sound
+        for x, key, on, icon, tip in ((866, "f4", mic == "on", "mic" if mic == "on" else "nomic", "v_" + mic), (901, "f5", sound, "sound" if sound else "nosound", f"v_sound{int(sound)}")):
+            u.box(x, 26, 31, 31, (206, 240, 214) if on else (255, 205, 196), 8)
+            u.icon(icon, x + 3, 29, 25, INK)
+            if u.over(x, 26, 31, 31):
+                u.tip = (t(tip), x - 60, 66)
+            if u.click(x, 26, 31, 31):
+                self.switch(key)
+
     # ------------------------------------------------------------ network
     def network(self):
         c = self.client
@@ -126,6 +165,10 @@ class App:
             k = m["k"]
             if k == "state":
                 self.new_state(m)
+                self.company()
+            elif k == "voice":
+                if self.talk:
+                    self.talk.hear(m["i"], m["v"])
             elif k == "ops":
                 self.view.load(m["ops"], m.get("replay", 0), m.get("final", False))
                 if self.studio:
@@ -156,6 +199,7 @@ class App:
                 self.faces = {int(i): f for i, f in m["f"].items() if profile.clean({"face": f})["face"]}
             elif k == "net":
                 self.lost = True
+                self.quiet()
             elif k == "error":
                 self.quit_room()
                 self.error, self.screen = t("e_" + m["e"]), "home"
@@ -230,6 +274,7 @@ class App:
 
     def quit_room(self):
         self.sound.hush()
+        self.quiet()
         if self.client:
             self.client.close()
         if self.server:
@@ -407,7 +452,9 @@ class App:
         return next((p for p in self.st["players"] if p["id"] == i), dict(nick="?", color=0, score=0, id=0))
 
     def portrait(self, x, y, r, p, dim=False):
-        """The picture of a player's profile, or the face in their colour."""
+        """The picture of a player's profile, or the face in their colour. Whoever talks has a green ring."""
+        if self.talk and (voice.ME if p["id"] == self.st["you"] else p["id"]) in self.talk.talking():
+            self.ui.disc(x, y, r + max(3, r * .16), GRN)
         if p["id"] in self.faces:
             self.ui.photo(x, y, r, p["color"], self.faces[p["id"]], dim)
         else:
@@ -418,7 +465,8 @@ class App:
         u.card(16, 14, 1248, 56)
         u.text(title, 36, 42, 21, INK, "D", maxw=230)
         if sub:
-            u.text(sub, 580, 42, 18, INK, "D", "c", 560)
+            u.text(sub, 565, 42, 18, INK, "D", "c", 580)
+        self.switches(u)
         l = self.left()
         if timer and l is not None:
             c = COR if l < 11 else INK

@@ -5,6 +5,7 @@
 import argparse
 import collections
 import gc
+import math
 import random
 import threading
 import time
@@ -587,7 +588,7 @@ class Join(Regions):
         c.text("Your character's ability is on the left and right button, on Q E, on ↑ ↓ or on LB RB. Rare colours are worth more", left, foot + 140 * u, 14 * u, TEXT, width=c.w * 0.62, squeeze=0.8)
         c.text(f"L: {app.lanes} lanes    C: {min(app.colours, max(1, len(self.tracks)))} colours    O: options", right, foot + 32 * u, 16 * u, TEXT, "right")
         if self.net:
-            strip(self, left, 18 * u)
+            strip(self, left, 34 * u)
         if app.message:
             c.text(app.message, c.w / 2, top - 26 * u, 16 * u, GOLD, "centre", width=c.w * 0.8)
         if self.led:
@@ -2130,6 +2131,7 @@ class App:
         self.lanes = self.settings.get("lanes", 3) if self.settings.get("lanes", 3) in chart.LANES else 3
         self.colours = self.settings.get("instruments", 5)              # all of them. Until 0.21 it was "colours", 3 at first
         self.running, self._message, self._until = True, "", 0.0
+        self.told = 0.0                                                 # until when a song shows the switches of the voice chat
         self.net = None                                                # the game on several PCs: an online.Host or online.Guest
         self.screen = Songs(self)
         self.typing = False                                            # whether Windows sends us letters
@@ -2252,6 +2254,10 @@ class App:
             elif e.kind == "key" and e.key == Key.F11 and not e.repeat:
                 self.settings["fullscreen"] = not self.settings.get("fullscreen", False)
                 self.changed("fullscreen")
+            elif e.kind == "key" and e.key in (Key.F4, Key.F5) and self.net and self.net.talk:
+                if not e.repeat:
+                    self.net.talk.key("f4" if e.key == Key.F4 else "f5")
+                    self.told = time.monotonic() + 3
             elif self.panel:
                 self.panel.handle(e)
             elif e.kind == "key" and e.key == Key.O and not e.repeat and (e.path == "pad" or self.screen.ready_for_options()):
@@ -2268,8 +2274,29 @@ class App:
         self.screen.draw(seconds)
         if self.panel:
             self.panel.draw()
+        if self.net and self.net.talk:
+            self.voices()
         self.player.want(None if self.away else self.screen.preview(), self.gain("music"))
         self.c.end()
+
+    def voices(self):
+        """Who is talking, and, outside of a song, the keys for it."""
+        c, u, talk = self.c, self.c.u, self.net.talk
+        playing = isinstance(self.screen, Play) and not self.screen.paused
+        x, y = 8 * u, 4 * u                                              # one row at the top edge, so that it never hides a block
+        for name in self.net.talking():
+            wide = min(0.14 * c.w, text_width(name, 11 * u))
+            c.boxes(x, y, wide + 42 * u, 22 * u, BLACK, 0.8)
+            for k, high in enumerate((6, 12, 9)):                        # three bars that move like a voice
+                high *= u * (0.7 + 0.3 * math.sin(time.monotonic() * 13 + 2 * k))
+                c.boxes(x + (8 + 6 * k) * u, y + 11 * u - high / 2, 3.5 * u, high, GOLD)
+            c.text(name, x + 32 * u, y + 5.5 * u, 11 * u, TEXT, width=0.14 * c.w, squeeze=0.7)
+            x += wide + 48 * u
+        if not playing or time.monotonic() < self.told:
+            text = {"on": "F4: microphone on", "off": "F4: microphone off", "none": "No microphone found"}[talk.mic] + f"    F5: voices {'on' if talk.sound else 'off'}"
+            wide = text_width(text, 11 * u)
+            c.boxes(c.w - wide - 32 * u, 4 * u, wide + 24 * u, 22 * u, BLACK, 0.8)
+            c.text(text, c.w - 20 * u, 9.5 * u, 11 * u, QUIET if talk.mic == "on" and talk.sound else GOLD, "right")
 
     def run(self):
         last, pace, checked = time.perf_counter(), Pace(sdl.refresh_rate(self.c.window)), time.monotonic()

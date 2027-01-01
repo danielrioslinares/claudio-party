@@ -42,7 +42,8 @@ Rueda: tamaño · Botón derecho: segundo color · Mayús: recto o regular · Ct
 - **Palabras:** están en `claudiorillo/words.py`, en formato `español=inglés`.
 - **Sin Python:** `Crear_exe.bat` genera `dist/Claudiorillo.exe` para tus amigos.
 - **Servidor sin ventana:** `python -m claudiorillo.net --name "Mi sala"`. El primero en entrar es el anfitrión.
-- **Voz:** usa las voces instaladas en Windows. Si no suena en un idioma, añade su voz en Configuración > Hora e idioma > Voz.
+- **Hablar:** el micrófono se abre en cuanto hay otra persona en la sala. F4 lo apaga y enciende, F5 calla a los demás. Quien habla tiene un anillo verde. Mejor con auriculares.
+- **Voz de las frases:** usa las voces instaladas en Windows. Si no suena en un idioma, añade su voz en Configuración > Hora e idioma > Voz.
 - **Datos:** estadísticas y ajustes se guardan en `%LOCALAPPDATA%\Claudiorillo`; los dibujos, en Imágenes.
 
 ---
@@ -52,4 +53,5 @@ Rueda: tamaño · Botón derecho: segundo color · Mayús: recto o regular · Ct
 Open it from `Claudio Party.pyw`, two folders up. Or alone: double-click `Jugar.bat` (needs Python 3.10+ and, the first time, internet). Switch to EN at the top right.
 Host a room and share its address, or join with the address of the host. Rooms on your network appear by themselves.
 Over the internet, the game asks your router to open the port. If that fails, forward **TCP 47800** by hand, the same for all games of Claudio Party. Behind CG-NAT, everyone installs Tailscale and uses the host's `100.x.x.x` address.
+The microphone opens as soon as somebody else is in the room. F4 turns it off and on, F5 the voices of the others. Use headphones.
 To change a colour: press **X** and click it, or select with **W** / **U** and press **Change colour**.

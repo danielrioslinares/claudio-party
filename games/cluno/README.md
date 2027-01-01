@@ -48,10 +48,11 @@ The connection is not encrypted, so only share the address with people you want 
 - `+N`: the next player must take N cards, or answer with another `+` of the same colour or the same number (or a purple `+4`).
   Then the next one faces the sum of them all. Once you take the first card you can no longer answer.
 - Whoever takes the cards of a `+` loses their turn. Circle with a line: the next player loses their turn. Arrows: direction changes.
-- Cards you must take, also as a punishment, are taken one by one from the deck. After 20 seconds the game hands over the rest.
+- Cards you must take, also as a punishment, are taken one by one from the deck, or with **Take all**. After 20 seconds the game hands over the rest.
   Punishments don't stop the others, but you can't play until you have taken yours.
-- With one card left, press **CLUNO!** If you forget, others can press it after 2 seconds and you must take 2.
-  You can also press it on your turn just before playing your second-to-last card.
+- **J**: 2 of 100 cards are a normal number with a J in a jester's cap. When somebody plays one, everybody has to touch it: click it.
+  The last one takes 2, also if it is the one who played it, and even if it was their last card. Who has not touched it after 10 seconds counts as last.
+- With one card left, the game says **CLUNO!** for you.
 - When someone plays their last card, everybody has 10 seconds to accuse them before they win.
 - A turn lasts 60 seconds. Then the game draws a card for you and moves on.
 
@@ -59,9 +60,9 @@ The connection is not encrypted, so only share the address with people you want 
 
 | Cheat | How | What others notice |
 |---|---|---|
-| Peek | Hover over the player on your left or right and click one of their cards | Your eyes grow and a dotted line goes to that card |
+| Peek | Hover over the player on your left or right and click one of their cards | Your eyes look at that player for 2 seconds, nothing else |
 | Illegal card | Play a card that does not match | The card stays on the pile, on top of the previous one |
-| Hide a card | Drag it off the table and let go. At any time, but never your last one | Your card count drops, nothing else |
+| Hide a card | Drag it off the table and let go. At any time, but never your last one | Your card count drops, nothing else. If one is left, CLUNO! only comes when it is your turn |
 | Take too few | Press **That's all!** before you have taken them all, or even without taking any | They can count the cards as you take them |
 
 **Accuse:** press **Cheater!** and click a player, at any time.
@@ -72,13 +73,24 @@ The connection is not encrypted, so only share the address with people you want 
 
 Once the cheater's next turn starts, they got away with it, but every cheat can be called for at least 8 seconds.
 
+When the round is over, everybody sees how often each player cheated, how, and how often they were caught.
+
+## Match settings
+
+The host opens them before dealing and clicks the cards that should not appear: changes of direction, lost turns, each `+`, the purple ones and the J.
+They are remembered for your next table. The others see what is banned. The numbers always stay.
+
 ## Mouse
 
 Click a card to play it, or drag it onto the table. Let go over your hand to keep it.
 
 ## Keys
 
-`1` to `9` faces, `F11` full screen, `Esc` cancel.
+`1` to `9` faces, `F4` microphone, `F5` voices of the others, `F11` full screen, `Esc` cancel.
+
+## Talking
+
+Your microphone is open as soon as another person sits at the table. Red waves show who is talking. Use headphones, or the others hear themselves.
 
 ## Files
 
@@ -86,6 +98,7 @@ Click a card to play it, or drag it onto the table. Let go over your hand to kee
 - `cluno/server.py` the host and the computer players. Only the host knows the hands.
 - `cluno/looks.py` the parts of a character.
 - `common/net.py`, two folders up, finds tables in your network and opens the router's port. `common/profile.py` keeps who you are, your rounds and your ELO.
+- `common/voice.py`, two folders up, is the voice chat.
 - `cluno/net.py` the client connection.
 - `cluno/draw.py` every drawing and both colour themes. `MOVE` at the top sets how lively the animation is.
 - `cluno/geometry.py` filled shapes and thick lines, turned into triangles.

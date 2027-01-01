@@ -12,11 +12,11 @@ Daniel's games in one place: a launcher to pick a game, and shared code. Started
 
 | Folder | Game | Version | Built with | Start alone | Online |
 |---|---|---|---|---|---|
-| `games/claudiosurf` | Music game from .mp3 files | 0.28 | Python, SDL3 | `ClaudioSurf.pyw` | 12 PCs with 8 players each |
+| `games/claudiosurf` | Music game from .mp3 files | 0.29 | Python, SDL3 | `ClaudioSurf.pyw` | 12 PCs with 8 players each |
 | `games/claudiohero` | Guitar practice | 0.2 | Python, SDL3 | `Claudio Hero.pyw` | no |
-| `games/claudiorillo` | Draw and guess | 0.4, protocol 3 | Python, pygame-ce (SDL2) | `Jugar.bat` | 10 |
-| `games/cluno` | Card game with cheating | protocol 4 | Python, PySDL2 (SDL2) | `Start Cluno.bat` | 32 |
-| `games/claudiowars` | Top-down stealth shooter | 0.3 | Godot 4.8 | `Jugar.cmd` | 2 |
+| `games/claudiorillo` | Draw and guess | 0.5, protocol 4 | Python, pygame-ce (SDL2) | `Jugar.bat` | 10 |
+| `games/cluno` | Card game with cheating | 0.7, protocol 6 | Python, PySDL2 (SDL2) | `Start Cluno.bat` | 32 |
+| `games/claudiowars` | Top-down stealth shooter | 0.4 | Godot 4.8 | `Jugar.cmd` | 2 |
 
 ## Playing online: the same in every game
 
@@ -25,6 +25,16 @@ Daniel's games in one place: a launcher to pick a game, and shared code. Started
 - Every host answers `ClaudioParty?` on TCP 47800 with one line of JSON that says which game it is (`net.about`, `net.ask`). That is how the launcher starts the right game for "Join a friend". Keep that line stable, also when a game changes its own messages.
 - The launcher tells a game what to do through `CLAUDIO_GO` (`host` or `join ADDRESS`, read it with `net.wish()`) and who plays through `CLAUDIO_PROFILE`.
 - A game raises its version or protocol number when its messages change. Different versions refuse each other with a sentence that says so.
+
+## Talking while playing
+
+- Decided by Daniel (1 January 2027): voice in all games, always on, and by distance in ClaudioWars. Claudio Hero is not played online, so it has none.
+- `common/voice.py` does it for the Python games: microphone and loudspeakers through SDL3 (beside SDL2 in Claudiorillo and Cluno), Opus through `common/opus.dll`, 40 ms in a packet, 3 KB a second for each person who talks. A noise gate learns how loud the room is, so silence is not sent. Quiet voices are raised.
+- It travels through the connection of the game, as one more message, and the host passes it on. So there is no other port. The host checks it (`voice.fits`, and a `voice.Limit` for each person) and leaves it out for who is behind. TCP means that a bad connection makes gaps: then it drops what comes more than 0.4 s late.
+- The microphone is opened when somebody else is in the game and closed when nobody is. F4: own microphone, F5: voices of the others, in all games, kept in `%LOCALAPPDATA%\ClaudioParty\voice.json` (ClaudioWars: in its own settings).
+- There is no echo cancelling: without headphones the others hear themselves, and in ClaudioSurf the song too. While somebody else is heard, the gate only asks for 6 dB more.
+- `opus.dll` is libopus 1.3.1 for 64 bits, from the package discord.py 2.7.1 (BSD licence, `package/licences/Opus.txt`).
+- Tests: `python tests/check_voice.py`, with sound files as microphone and loudspeakers. **Never tried with a real microphone or on Windows yet.**
 
 ## Profiles, statistics, ELO
 
@@ -54,12 +64,13 @@ Daniel's games in one place: a launcher to pick a game, and shared code. Started
 | `net.py` | the port, addresses, which game is open where, the router (UPnP), one JSON message per line | Surf, Rillo, Cluno, launcher |
 | `profile.py` | profiles, cards, matches, ELO, statistics | all but Hero, launcher |
 | `listen.py`, `data/` | drum hits, notes (Basic Pitch) and the beat | Surf, Hero |
-| `sdl3.py`, `SDL3.dll` | finds SDL3 and links it, file dialog, messages | Surf, Hero |
+| `sdl3.py`, `SDL3.dll` | finds SDL3 and links it, file dialog, messages | Surf, Hero, `voice.py` |
+| `voice.py`, `opus.dll` | talking while playing | Surf, Rillo, Cluno |
 | `start.py`, `runtime/` | the packed Python 3.12 with its libraries, and starting a program with it | launcher, Surf; Rillo and Cluno through the launcher |
 
 - A game finds `common/` through three lines in its own `__init__.py`.
 - Adding is fine. Changing something that exists means running the tests of every game that uses it:
-  - `python tests/check_common.py` and `python tests/check_launcher.py`, and `python tests/check_downloads.py` if it has to do with downloads or the .exe
+  - `python tests/check_common.py` and `python tests/check_launcher.py`, `python tests/check_voice.py` for the voices, and `python tests/check_downloads.py` if it has to do with downloads or the .exe
   - Surf: `python tests/check_*.py` in its folder, at least listen, online, scores, songs_and_stones
   - Hero: `python test_claudiohero.py`. Rillo: `python test_claudiorillo.py`. Cluno: `python -m unittest`
 - Raise `VERSION` in `start.py` when a file in `runtime/` changes. No file above 25 MB, or Claude can't copy it.

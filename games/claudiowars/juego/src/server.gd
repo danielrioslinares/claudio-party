@@ -1,6 +1,7 @@
 class_name GameServer extends Node
 ## Decide todo lo que pasa. A cada jugador le envía solo lo que su personaje puede ver u oír.
 
+const Voice := preload("res://src/voice.gd")
 const FIRE_TICKS := 6            # 600 disparos por minuto
 const MAG := 30
 const MAX_PLAYERS := 2
@@ -107,6 +108,7 @@ func add_player(peer: int, card := {}) -> void:
 	for o in players: players[o].n = {}
 	match_id = Profile.new_id(); began = Time.get_unix_time_from_system()
 	for o in players:
+		Net.to_peer(o, "company", [players.size() > 1])
 		if o != peer: Net.to_peer(o, "info", ["Entra %s" % _called(peer)]); Net.to_peer(peer, "info", ["Juegas con %s" % _called(o)])
 
 func _called(peer: int) -> String:
@@ -118,6 +120,7 @@ func remove_player(peer: int) -> void:
 		end_match()
 		for o in players: if o != peer: Net.to_peer(o, "info", ["%s se ha ido" % players[peer].card.name])
 		players[peer].act.queue_free(); players.erase(peer)
+		for o in players: Net.to_peer(o, "company", [players.size() > 1])
 
 # ---------------------------------------------------------------- lo que cuenta para los perfiles de Claudio Party
 var match_id := ""
@@ -405,11 +408,30 @@ func emit(pos: Vector3, snd: String, db: float, owner := 0) -> void:
 		# solo viaja lo que se percibe: rumbo en 16 pasos, planta, nivel y lo apagado que llega
 		var v: Vector3 = r.from - act.global_position
 		var az := posmod(roundi(atan2(v.x, -v.z) / TAU * 16.0), 16)
-		var mf := 0 if r.loss < 5 else (1 if r.loss < 13 else (2 if r.loss < 27 else 3))
+		var mf := _muffle(r.loss)
 		Net.to_peer(peer, "sound", [snd, az, r.lvl, snappedf(r.db, 2.0), mf, _inside(pos)])
 	if ai and owner != -1 and a.hp > 0 and not snd.begins_with("impact"):
 		var r := level.propagate(pos, db, ai.global_position)
 		if r.db > 27.0: _ai_heard(pos, r.db)
+
+## Lo que alguien dice. Cada uno lo oye como le llega: por eso se decide aquí y no en su PC.
+func recv_voice(peer: int, data: PackedByteArray) -> void:
+	if not players.has(peer) or not Voice.fits(data): return
+	var p: Dictionary = players[peer]
+	var now := Time.get_ticks_msec() / 1000.0
+	p.talk = minf(50.0, p.get("talk", 50.0) + (now - p.get("talk_t", now)) * 32.0); p.talk_t = now       # nadie puede inundar a los demás
+	if p.talk < 1.0 or p.hp <= 0: return
+	p.talk -= 1.0
+	var pos: Vector3 = p.act.global_position
+	for o in players:
+		if o == peer: continue
+		var act: Actor = players[o].act
+		var r := level.propagate(pos, Voice.SOURCE, act.global_position)
+		if r.db < Voice.FAR: continue
+		var v: Vector3 = r.from - act.global_position
+		Net.to_peer(o, "voice", [peer, data, snappedf(fposmod(atan2(v.x, -v.z) / TAU, 1.0), 0.01), snappedf(r.db, 0.5), _muffle(r.loss), _inside(pos)])
+
+static func _muffle(loss: float) -> int: return 0 if loss < 5 else (1 if loss < 13 else (2 if loss < 27 else 3))
 
 func _inside(p: Vector3) -> bool: return level.zone_of(p) != 0
 

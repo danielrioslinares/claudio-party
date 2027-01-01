@@ -3,7 +3,7 @@ extends Node
 var main: Node
 var t := 0.0
 var c: GameClient
-var mx := 0.0; var sum := 0.0; var n := 0; var seen := 0; var snds := 0; var hits := 0; var snaps := 0; var alone := 0; var who := 0
+var mx := 0.0; var sum := 0.0; var n := 0; var seen := 0; var snds := 0; var hits := 0; var snaps := 0; var alone := 0; var voices := 0; var who := 0
 func _ready() -> void:
 	main = get_parent(); who = int(OS.get_environment("BOT"))
 	Net.failed.connect(func(w): print("BOT%d ERROR %s" % [who, w]); get_tree().quit(3))
@@ -12,6 +12,7 @@ func _ready() -> void:
 			snaps += 1
 			if x[3].size(): seen += 1
 		elif w == "sound": snds += 1
+		elif w == "voice": voices += 1
 		elif w == "hurt": hits += 1)
 	Net.games_changed.connect(func(): if alone == 0: alone = 1; print("BOT%d ve en la LAN: %s" % [who, Net.games]))
 	Net.listen_lan(true)
@@ -25,11 +26,15 @@ func _physics_process(dt: float) -> void:
 	c = main.client
 	if not c or not c.ready_to_play: return
 	t += dt
+	if c.voice.company and who == 1:                     # el primero habla sin parar; el otro solo escucha
+		var said := PackedVector2Array(); said.resize(800)
+		for i in 800: said[i] = Vector2.ONE * 0.2 * sin(i * TAU * 300.0 / 48000.0)
+		c.voice.feed(said, 48000)
 	if not c.bot.is_valid(): c.bot = drive
 	if t > 2:
 		var e := c.smooth_err.length(); mx = maxf(mx, e); sum += e; n += 1
 	if t > (float(OS.get_environment("SECS")) if OS.has_environment("SECS") else 14.0):
-		print("BOT%d desvío medio %.3f m, máx %.3f m · snaps %d · con rival a la vista %d · sonidos %d · impactos %d · retraso %d ticks" % [who, sum / n, mx, snaps, seen, snds, hits, c.pending.size()])
+		print("BOT%d desvío medio %.3f m, máx %.3f m · snaps %d · con rival a la vista %d · sonidos %d · voces %d · impactos %d · retraso %d ticks" % [who, sum / n, mx, snaps, seen, snds, voices, hits, c.pending.size()])
 		get_tree().quit()
 func drive(_c: GameClient, x: PackedFloat32Array) -> void:
 	var p := c.me.global_position

@@ -6,13 +6,13 @@ import threading
 import time
 import urllib.request
 
-from common import net, profile
+from common import net, profile, voice
 from common.files import read_json, write_json
 
-from .draw import FONT, SUITS, Pen, line, oval, symbol
+from .draw import FONT, SUITS, Pen, curve, line, oval, symbol
 from .looks import PARTS, clean_look, random_look
 from .net import Client
-from .rules import MAX_PLAYERS, is_legal
+from .rules import CHANCES, COLOURS, MAX_PLAYERS, PLAYING, SLOW, is_legal
 from .sdl import Screen
 from .server import EMOTES, VERSION, Server
 
@@ -21,7 +21,14 @@ CX, CY = 720, 390                 # centre of the table
 SETTINGS = os.path.join(os.path.expanduser("~"), ".cluno.json")
 EMOTE_TIME = 1.5
 WOBBLE = 0.22                     # seconds per drawing
-PEEK_TIME = 2.2                   # how long everybody can see that somebody peeked
+PEEK_TIME = 2.2                   # how long the eyes of somebody who peeked stay on their victim
+ROWS = 8                          # players on one page of the results
+JX, JY = 784, 390                 # where the pile is
+# What the host can ban, as an example card and in words
+KINDS = {k: ({"c": "wild", "v": k[4:] or "?"} if k[:4] == "wild" else {"c": "green", "v": "7", "j": True} if k == "j" else {"c": COLOURS[i % 4], "v": k},
+             {"rev": "the direction changes", "skip": "the next one loses their turn", "wild": "always matches, you choose the colour",
+              "wild+4": "always matches, you choose the colour, and the next one takes 4",
+              "j": "everybody has to touch it, the last one takes %d" % SLOW}.get(k, "the next one takes %s or answers" % k[1:])) for i, k in enumerate(CHANCES)}
 RETRY_TIME = 40                   # after losing the connection, keep trying this long
 
 
@@ -44,7 +51,7 @@ class App:
         self.focus = None if self.fields["name"].text else "name"
         self.note = ""
         self.running, self.now = True, 0.0
-        self.server = self.net = self.router = self.finder = self.closing = None
+        self.server = self.net = self.router = self.finder = self.closing = self.talk = None
         self.retry = None                   # after a lost connection: [where, when to try again, when to give up]
         self.mouse, self.click, self.released = (-1, -1), None, False
         self.clear_table()
@@ -63,8 +70,10 @@ class App:
         self.sent_at = 0.0
         self.mode = None                    # None, "accuse"
         self.drag = None                    # card I hold with the mouse: [id, where I took it, moved?]
-        self.peeks = []                     # who was seen peeking: (player, victim, card number, until)
-        self.spots = {}                     # where the cards on screen are: (player, card number) -> (x, y)
+        self.peeks = []                     # who was seen peeking: (player, victim, until)
+        self.touched, self.touch_at = set(), 0.0      # who has touched the J, and when I saw it
+        self.choosing = False               # the match settings are open
+        self.page = 0                       # of the results
         self.my_turn = False
         self.turn_at = 0.0
         self.wild = None                    # wild card waiting for its colour
@@ -172,6 +181,9 @@ class App:
     def key(self, k):
         if k == "f11":
             self.screen.fullscreen()
+        elif k in ("f4", "f5"):
+            if self.talk:
+                self.talk.key(k)
         elif self.st:
             if k == "escape":
                 self.mode = self.wild = self.drag = None
@@ -284,7 +296,7 @@ class App:
         if self.net:
             self.leave()
         key = secrets.token_urlsafe(16)
-        self.server = Server(host_key=key, announce=True)
+        self.server = Server(host_key=key, announce=True, banned=self.set.get("banned") or ())
         err = self.server.start_thread()
         if err:
             self.note, self.server = err, None
@@ -333,8 +345,14 @@ class App:
         if self.finder:
             self.finder.stop()
         self.net = self.server = self.router = self.finder = self.retry = None
+        self.quiet()
         self.clear_table()
         self.note = note
+
+    def quiet(self):
+        if self.talk:
+            self.talk.close()
+            self.talk = None
 
     # ------------------------------------------------------------ messages from the host
     def receive(self):
@@ -355,7 +373,16 @@ class App:
             elif t == "state":
                 old, self.st = self.st, m
                 self.state_at = self.now
+                if m["phase"] == "touch" and not (old and old["phase"] == "touch"):
+                    self.touched, self.touch_at = set(m["touched"]), self.now
+                if m["phase"] in PLAYING:
+                    self.choosing, self.page = False, 0
                 self.seats = {p["id"]: p for p in m["players"]}
+                if not any(p["id"] != m["you"] and not p["bot"] and not p["away"] for p in m["players"]):
+                    self.quiet()                      # nobody to talk to: the microphone stays closed
+                elif not self.talk:
+                    line = self.net
+                    self.talk = voice.Voice(lambda text: line.send({"t": "voice", "v": text}))
                 if not old or old["cur"] != m["cur"]:
                     self.hover.pop(m["cur"], None)
                     self.sent_hover = None
@@ -367,6 +394,9 @@ class App:
                 self.my_turn = mine
                 if not m["accuse"] and self.mode == "accuse":
                     self.mode = None
+            elif t == "voice":
+                if self.talk:
+                    self.talk.hear(m["p"], m["v"])
             elif t == "match":
                 try:
                     profile.keep(profile.clean_match(m["match"]), [profile.clean(c) for c in m["cards"]])
@@ -396,19 +426,26 @@ class App:
     def say(self, text):
         self.logs = self.logs[-3:] + [text]
 
-    def bubble(self, pid, text):
-        self.bub[pid] = (text, self.now + 1.8)
+    def bubble(self, pid, text, seconds=1.8):
+        self.bub[pid] = (text, self.now + seconds)
 
     def effect(self, m):
         k, p = m["k"], m.get("p")
         if k == "hover":
             self.hover[p] = m["i"]
         elif k == "peek":
-            self.peeks = [q for q in self.peeks if q[0] != p] + [(p, m["at"], m["i"], self.now + PEEK_TIME)]
+            self.peeks = [q for q in self.peeks if q[0] != p] + [(p, m["at"], self.now + PEEK_TIME)]
         elif k == "emote":
             self.emo[p] = (m["e"], self.now + EMOTE_TIME)
         elif k == "say":
-            self.bubble(p, m["text"])
+            self.bubble(p, m["text"], 3)
+        elif k == "touch":
+            self.touched.add(p)
+        elif k == "slow":
+            names = " and ".join(self.name(q) for q in m["who"])
+            you = m["who"] == [self.st["you"]]
+            self.say("%s did not touch the J. +%d" % (names, m["n"]) if len(m["who"]) > 1 else
+                     "%s %s the last to touch the J%s. +%d" % (names, "were" if you else "was", " (%.1f s)" % m["s"] if m["s"] else "", m["n"]))
         elif k == "log":
             self.say(m["text"])
         elif k == "play":
@@ -431,8 +468,6 @@ class App:
             self.bubble(by, "Cheater!")
         elif k == "late":
             self.say("%s also saw it, but a bit late." % self.name(m["by"]))
-        elif k == "forgot":
-            self.say("%s forgot to say CLUNO. +2" % self.name(m["who"]))
         elif k == "win":
             self.say(("You won the round!" if p == self.st["you"] else "%s won the round!" % self.name(p)))
             self.emo[p] = ("cool", self.now + 5)
@@ -472,18 +507,29 @@ class App:
     def table(self):
         st, me = self.st, self.st["you"]
         play = st["phase"] == "play"
-        self.owe = self.seats[me]["owe"] if st["phase"] in ("play", "verdict") else 0
+        self.owe = self.seats[me]["owe"] if st["phase"] in PLAYING else 0
         mine = play and st["cur"] == me and not self.owe
         others = self.others()
         zoom = min(1.0, (2105 * (270 / 360) / max(1, len(others) - 1) - 6) / 84) if len(others) > 7 else 1.0
         zoom = max(.5, zoom)
-        asking, click = self.wild is not None, self.click
-        if asking:
-            self.click = None                          # the colour question goes first
+        asking, choosing, click = self.wild is not None, self.choosing, self.click
+        if asking or choosing:
+            self.click = None                          # the question on top goes first
+        self.peeks = [q for q in self.peeks if q[2] > self.now]
+        if st["phase"] == "over":
+            pos = self.results()
+            self.my_corner(pos)
+            self.speakers(pos, .6)
+            self.panel_right(False)
+            if self.st:
+                self.my_hand(False)
+                self.bubbles(pos, .6)
+                self.friends()
+                self.match_settings(click if choosing else None)
+            return
         self.arrows()
         self.piles(mine)
-        self.near, self.spots = -1, {}
-        self.peeks = [q for q in self.peeks if q[3] > self.now]
+        self.near = -1
         for p, a in others:                            # which neighbour is under the mouse?
             if (p is others[0][0] or p is others[-1][0]) and play:
                 r = math.hypot(self.mouse[0] - CX, self.mouse[1] - CY)
@@ -499,17 +545,20 @@ class App:
             self.seat(p, a, zoom, pos, len(others))
         self.fly()
         self.my_corner(pos)
+        self.speakers(pos, zoom)
         self.panel_right(mine)
         if not self.st:                                # I just left
             return
         self.debts(others, zoom)
         self.banner(mine)
         self.my_hand(mine)
-        self.sight_lines(pos)
+        self.the_j(others)
         self.bubbles(pos, zoom)
         self.peek_card(others)
-        if st["phase"] in ("lobby", "over"):
+        if st["phase"] == "lobby":
             self.waiting()
+            self.friends()
+            self.match_settings(click if choosing else None)
         if asking and self.wild is not None:
             self.click = click
             self.ask_colour()
@@ -535,13 +584,13 @@ class App:
         pile = st["pile"]
         if any(f[0] is not None and self.now - f[2] < .28 for f in self.flights) and len(pile) > 1:
             pile = pile[:-1]
-        if pile[-1]["c"] == "wild" and st["phase"] in ("play", "verdict"):
+        if pile[-1]["c"] == "wild" and st["phase"] in PLAYING:
             col = pile[-1]["col"]
             self.put(self.pen.panel(176, 40, col), CX + 30, 492)
             self.text("wild, now %s" % {"gold": "yellow"}.get(col, col), CX + 30, 492, 23, align="centre")
         for i, c in enumerate(pile):
             j = len(pile) - 1 - i
-            self.put(self.pen.card(c, .74), 784 + (0, 13, 24)[j], 390 - (0, 9, 16)[j], 6 + (c["id"] * 37 % 11 - 5) * bool(j) + j * 7)
+            self.put(self.pen.card(c, .74), JX + (0, 13, 24)[j], JY - (0, 9, 16)[j], 6 + (c["id"] * 37 % 11 - 5) * bool(j) + j * 7)
         if can and self.hit(618, 333, 88, 116):
             self.send("take" if self.owe else "draw")
 
@@ -555,7 +604,6 @@ class App:
         lift = self.hover.get(pid, -1) if turn else -1
         if lift >= shown:
             lift %= shown or 1
-        seen = [q[2] % shown for q in self.peeks if q[1] == pid and shown]
         over = -1
         radius = 200 if near else 212 + (1 - zoom) * 18
         if near and self.mode != "accuse":
@@ -567,21 +615,18 @@ class App:
                     over = -1
         for i in range(shown):
             ang = a + (i - (shown - 1) / 2) * spread
-            r = radius - (38 * zoom if i == lift else 24 * zoom if i in seen else 14 if i == over else 0)
+            r = radius - (38 * zoom if i == lift else 14 if i == over else 0)
             x, y = self.at(ang, r)
-            lit = i == lift or i == over or i in seen
-            self.spots[pid, i] = x, y
-            self.put(self.pen.back(i, lit, size), x, y, ang + 90)
+            self.put(self.pen.back(i, i == lift or i == over, size), x, y, ang + 90)
         if over >= 0 and self.click:
             self.click = None
             self.send("peek", seat=pid, i=over)
         x, y = pos[pid]
         emo = self.emo.get(pid)
-        peek = next((q for q in self.peeks if q[0] == pid), None)
-        eyes = self.eyes_to(x, y, *pos[peek[1]]) if peek and peek[1] in pos else (0, 0)       # still, unless they peek
+        eyes = self.eyes(pid, pos)
         if self.mode == "accuse":
             self.put(self.pen.shape("ring", 110, 110, [(oval(0, 0, 47), 4, "redink", False)], zoom), x, y)
-        self.face(p["look"], emo[0] if emo and emo[1] > self.now and not peek else None, x, y, zoom * (1.3 if peek else 1), eyes)
+        self.face(p["look"], emo[0] if emo and emo[1] > self.now and not eyes else None, x, y, zoom, eyes or (0, 0))
         hot = math.hypot(self.mouse[0] - x, self.mouse[1] - y) < 40 * zoom
         label = p["name"] + (" (away)" if p["away"] else "") + (" %d" % n if st["phase"] != "lobby" else "")
         size = 25
@@ -601,6 +646,12 @@ class App:
         if self.mode == "accuse" and hot and self.click:
             self.click, self.mode = None, None
             self.send("accuse", seat=pid)
+
+    def eyes(self, pid, pos):
+        """Somebody who peeks looks at their victim. That is all that the others can see of it."""
+        at = {**pos, self.st["you"]: (CX, 740)}                  # I sit at the bottom of the table
+        victim = next((q[1] for q in self.peeks if q[0] == pid), None)
+        return self.eyes_to(*at[pid], *at[victim]) if victim in at else None
 
     def fly(self):
         self.flights = [f for f in self.flights if self.now - f[2] < .3]
@@ -634,6 +685,8 @@ class App:
                 msg = "%s is choosing..." % self.name(st["cur"])
             if left < 15:
                 msg += " %d s" % max(0, left)
+        elif st["phase"] == "touch":
+            msg = "Waiting for the others to touch the J." if me in self.touched else "Touch the J! The last one takes %d." % SLOW
         elif st["phase"] == "verdict":
             left = max(0, st["left"] - (self.now - self.state_at))
             msg = ("That was your last card. Look innocent... %d" if st["winner"] == me else
@@ -645,8 +698,8 @@ class App:
         p = self.seats[me]
         emo = self.emo.get(me)
         x, y = pos[me]
-        self.face(p["look"], emo[0] if emo and emo[1] > self.now else None, x, y, 1.15,
-                  next((self.eyes_to(x, y, *pos[q[1]]) for q in self.peeks if q[0] == me and q[1] in pos), (0, 0)))
+        eyes = self.eyes(me, pos)
+        self.face(p["look"], emo[0] if emo and emo[1] > self.now and not eyes else None, x, y, 1.15, eyes or (0, 0))
         self.text(p["name"], 146, 616, 28)
         self.text("%d cards, %d won" % (p["n"], p["wins"]), 146, 648, 24)
         for i, e in enumerate(EMOTES):
@@ -655,6 +708,25 @@ class App:
             self.face(p["look"], e, ex, ey, .62 if over else .52)
             if self.hit(ex - 42, ey - 40, 84, 66):
                 self.send("emote", e=e)
+
+    def speakers(self, pos, zoom):
+        """Waves next to everybody who is talking, and the two switches."""
+        if not self.talk:
+            return
+        waves = [(curve((10 + 9 * i, -7 - 5 * i), (14 + 10 * i, 0), (10 + 9 * i, 7 + 5 * i)), 3.6, "redink", False) for i in range(3)]
+        for who in self.talk.talking():
+            pid = self.st["you"] if who == voice.ME else who
+            if pid in pos:
+                size = 1.15 if pid == self.st["you"] else zoom
+                side = -1 if pos[pid][0] > CX + 40 else 1              # towards the table, where there is room
+                shape = [([(x * side, y) for x, y in q], *rest) for q, *rest in waves]
+                x, y = (pos[pid][0] + 42, pos[pid][1] - 50) if pid == self.st["you"] else (pos[pid][0] + side * 38 * size, pos[pid][1] + 4)
+                self.put(self.pen.shape("waves%d" % side, 100, 60, shape, size), x, y)
+        mic, sound = self.talk.mic, self.talk.sound
+        if self.button({"on": "mic on  F4", "off": "mic off  F4", "none": "no mic found"}[mic], 46, 490, 122, 42, "green" if mic == "on" else "pink", size=21):
+            self.talk.key("f4")
+        if self.button("voices %s  F5" % ("on" if sound else "off"), 178, 490, 130, 42, "green" if sound else "pink", size=21):
+            self.talk.key("f5")
 
     def panel_right(self, mine):
         st, x, w = self.st, 1186, 214
@@ -668,24 +740,22 @@ class App:
             self.put(self.pen.panel(262, h, "hi", None), 1274, 104 + h / 2)
             for i, t in enumerate(lines):
                 self.text(t, 1163, 134 + i * 27, 24, "onhi")
-        if st["phase"] not in ("play", "verdict"):
+        if st["phase"] not in PLAYING:
             return
-        if mine and st["drawn"] and self.button("Pass", x, 626, w, 52, "blue", size=28):
+        if mine and st["drawn"] and self.button("Pass", x, 684, w, 60, "blue", size=32):
             self.send("pass")
         elif self.owe:
-            self.text("fewer than %d is cheating" % self.owe, x + w / 2, 606, 22, "redink", align="centre")
-            if self.button("That's all!", x, 626, w, 52, "blue", size=28):
+            if self.button("Take all %d" % (self.owe - st["took"]) if not st["took"] else "Take the other %d" % (self.owe - st["took"]), x, 610, w, 60, "green", size=32 if not st["took"] else 27):
+                self.send("takeall")
+            if self.inside(x, 684, w, 60):
+                self.tip("not all of them: this is cheating", 1270, 584)
+            if self.button("That's all!", x, 684, w, 60, "blue", size=32):
                 self.send("stop")
-        elif st["phase"] == "play" and self.seats[st["you"]]["n"] > 1:
-            for i, t in enumerate(("to hide a card, drag it", "off the table")):
-                self.text(t, x + w / 2, 640 + i * 25, 22, align="centre")
-        if self.button("never mind" if self.mode == "accuse" else "Cheater!", x, 690, w, 56, fg="redink", size=30, on=st["accuse"]):
+        if self.button("never mind" if self.mode == "accuse" else "Cheater!", x, 764, w, 90, "card", "redink", size=44, on=st["accuse"]):
             if st["phase"] == "verdict":
                 self.send("accuse", seat=st["winner"])
             else:
                 self.mode = None if self.mode == "accuse" else "accuse"
-        if self.button("CLUNO!", x, 764, w, 90, "pink", size=48, on=st["phase"] == "play", tilt=-2):
-            self.send("cluno")
 
     def layout(self):
         n = len(self.st["hand"])
@@ -706,9 +776,14 @@ class App:
             return -1
         return min(n - 1, int((mx - left) / gap)) if gap else 0
 
+    def tip(self, text, x, y):
+        w = self.pen.text(text, 24, "redink")[0].w / self.k
+        self.put(self.pen.panel(round(w) + 32, 40, "card", "redink"), x, y)
+        self.text(text, x, y, 24, "redink", align="centre")
+
     def debts(self, others, zoom):
         """A note next to everybody who still has to take cards."""
-        if self.st["phase"] not in ("play", "verdict"):
+        if self.st["phase"] not in PLAYING:
             return
         for p, a in others:
             if p["owe"]:
@@ -718,26 +793,28 @@ class App:
 
     def banner(self, mine):
         """Big and impossible to miss: it is your turn, or you have to take cards."""
-        text = "Your turn!" if mine else "Take %d!" % self.owe if self.owe else ""
+        touch = self.st["phase"] == "touch" and self.st["you"] not in self.touched
+        text = "Touch the J!" if touch else "Your turn!" if mine else "Take %d!" % self.owe if self.owe else ""
         if not text or self.wild is not None or self.drag and self.drag[2]:
             return
-        t = self.now - self.turn_at
+        t = self.now - (self.touch_at if touch else self.turn_at)
         jump = 26 * abs(math.sin(t * 9)) * max(0, 1 - t / 1.4)
-        self.put(self.pen.panel(360, 96, "hi" if mine else "pink", width=5), CX, 614 - jump)
+        self.put(self.pen.panel(420 if touch else 360, 96, "hi" if mine else "pink", width=5), CX, 614 - jump)
         self.text(text, CX, 614 - jump, 68, "onhi" if mine else "ink", align="centre")
 
-    def sight_lines(self, pos):
-        """Whoever peeks is seen doing it: a line from their eyes to the card."""
-        dot = self.pen.shape("dot", 14, 14, [(oval(0, 0, 4), 0, "redink", True)])
-        for who, victim, i, _ in self.peeks:
-            n = sum(1 for k in self.spots if k[0] == victim)
-            if who not in pos or not n:
-                continue
-            (x0, y0), (x1, y1) = pos[who], self.spots[victim, i % n]
-            steps = max(2, round(math.hypot(x1 - x0, y1 - y0) / 20))
-            for j in range(2, steps + 1):
-                t = (j - (self.now * 3) % 1) / steps
-                self.put(dot, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t)
+    def the_j(self, others):
+        """A J was played: everybody has to touch it. Whoever has done so leaves a hand on it."""
+        st, me = self.st, self.st["you"]
+        if st["phase"] != "touch" or any(f[0] is not None for f in self.flights):
+            return
+        mine = me in self.touched
+        self.put(self.pen.card(st["pile"][-1], 1.25), JX, JY, 0 if mine else 5 * math.sin(self.now * 13))
+        for p, a in others + [(self.seats[me], 90)]:
+            if p["id"] in self.touched:
+                self.put(self.pen.hand(p["look"]), JX + 70 * math.cos(math.radians(a)), JY + 96 * math.sin(math.radians(a)), a - 90)
+        if not mine and self.hit(JX - 86, JY - 118, 172, 236):
+            self.touched.add(me)
+            self.send("touch", s=round(self.now - self.touch_at, 3))
 
     def drop_zone(self):
         """Where a dragged card would land: "pile", "hand" (nothing happens) or "off" the table."""
@@ -758,15 +835,13 @@ class App:
         elif not self.drag[2]:
             self.drag[2] = math.dist(self.mouse, self.drag[1]) > 14
         moving = held >= 0 and self.drag[2]
-        seen = [q[2] for q in self.peeks if q[1] == st["you"]]
         self.sel = held if held >= 0 else self.hand_index() if play else -1
         order = [i for i in range(n) if i != self.sel] + ([self.sel] if self.sel >= 0 else [])
         for i in order:
             d = i - (n - 1) / 2
-            x, y, angle = CX + d * gap, 771 + d * d * 3 * k * k - (50 if i == self.sel or i in seen else 0), d * 4 * k
+            x, y, angle = CX + d * gap, 771 + d * d * 3 * k * k - (50 if i == self.sel else 0), d * 4 * k
             if i == held and moving:
                 x, y, angle = *self.mouse, 0
-            self.spots[st["you"], i] = x, y - 60
             self.put(self.pen.card(hand[i]), x, y, angle)
         if self.sel < 0:
             return
@@ -781,10 +856,8 @@ class App:
         elif zone == "pile" and moving and not can_play:
             tip = "only a + can answer" if answer else "take your cards first" if self.owe else "not your turn"
         if tip:
-            w = self.pen.text(tip, 24, "redink")[0].w / self.k
-            x, y = (min(max(self.mouse[0], w / 2 + 24), W - w / 2 - 24), max(30, self.mouse[1] - 112)) if moving else (CX, 536)
-            self.put(self.pen.panel(round(w) + 32, 40, "card", "redink"), x, y)
-            self.text(tip, x, y, 24, "redink", align="centre")
+            w = self.pen.width(tip, 24)
+            self.tip(tip, *(min(max(self.mouse[0], w / 2 + 24), W - w / 2 - 24), max(30, self.mouse[1] - 112)) if moving else (CX, 536))
         if play and self.click and held < 0:
             if self.mode == "accuse":
                 self.mode = None
@@ -836,24 +909,127 @@ class App:
             x, y = self.at(a, 150)
             self.put(self.pen.card(self.peeked[1]), x, min(y, 560), 8)
 
+    # ------------------------------------------------------------ before and after a round
     def waiting(self):
-        st = self.st
-        boss = st["host"] == st["you"]
-        n = len(st["players"])
+        st, n = self.st, len(self.st["players"])
         self.put(self.pen.panel(400, 330, "card"), CX, CY)
-        if st["phase"] == "over":
-            self.text("%s won!" % self.name(st["winner"]) if st["winner"] else "Round over", CX, 262, 44, "redink", align="centre")
+        self.text("%d of %d seats taken" % (n, MAX_PLAYERS), CX, 262, 34, align="centre")
+        if st["host"] == st["you"]:
+            self.more_or_fewer(540, 290, 176)
+            if self.button("Deal!" if n > 1 else "waiting for players", 540, 356, 362, 104, "pink", size=44 if n > 1 else 32, on=n > 1):
+                self.send("start")
+            self.settings_button(540, 484, 362)
         else:
-            self.text("%d of %d seats taken" % (n, MAX_PLAYERS), CX, 262, 34, align="centre")
-        if boss:
-            if self.button("add computer", 540, 300, 176, 48, size=24, on=n < MAX_PLAYERS):
-                self.send("addbot")
-            if self.button("remove one", 726, 300, 176, 48, size=24, on=any(p["bot"] for p in st["players"])):
-                self.send("kickbot")
-            if self.button("Deal!" if n > 1 else "waiting for players", 540, 384, 362, 110, "pink", size=44 if n > 1 else 32, on=n > 1):
+            self.text("Waiting for the host to deal.", CX, 340, 28, align="centre")
+            self.without(CX, 460)
+
+    def more_or_fewer(self, x, y, w, size=24):
+        players = self.st["players"]
+        if self.button("add computer", x, y, w, 48, size=size, on=len(players) < MAX_PLAYERS):
+            self.send("addbot")
+        if self.button("remove one", x + w + 10, y, w, 48, size=size, on=any(p["bot"] for p in players)):
+            self.send("kickbot")
+
+    def settings_button(self, x, y, w, size=25, word=" banned"):
+        n = len(self.st["banned"])
+        if self.button("match settings" + (" (%d%s)" % (n, word) if n else ""), x, y, w, 48, size=size):
+            self.choosing = True
+
+    def without(self, x, y):
+        """The cards that the host has banned, for everybody to see."""
+        banned = self.st["banned"]
+        if banned:
+            self.text("The host has banned", x, y - 42, 23, align="centre")
+            for i, k in enumerate(banned):
+                self.example(k, x + (i - (len(banned) - 1) / 2) * 38, y + 8, .28, True)
+
+    def example(self, kind, x, y, zoom, banned):
+        self.put(self.pen.card(KINDS[kind][0], zoom), x, y)
+        if banned:
+            self.put(self.pen.shape("cross", 124, 174, [(line((-50, -72), (50, 72)), 11, "redink", False), (line((50, -72), (-50, 72)), 11, "redink", False)], zoom), x, y)
+
+    def match_settings(self, click):
+        """Which cards appear. Only the host gets here, between rounds."""
+        if not self.choosing or self.st["host"] != self.st["you"]:
+            self.choosing = False
+            return
+        self.click = click
+        self.put(self.pen.panel(680, 520, "card", width=4), CX, CY)
+        self.text("Match settings", CX, 172, 42, align="centre")
+        banned, words = self.st["banned"], "Click a card to ban it. The numbers always stay."
+        for i, k in enumerate(KINDS):
+            x, y = CX - 248 + i % 5 * 124, 306 + i // 5 * 158
+            over = self.inside(x - 54, y - 74, 108, 148)
+            self.example(k, x, y, .86 if over else .8, k in banned)
+            if over:
+                words = KINDS[k][1]
+            if self.hit(x - 54, y - 74, 108, 148):
+                self.ban([q for q in KINDS if (q in banned) != (q == k)])
+        self.text(words, CX, 212, 25, "redink" if words[:5] != "Click" else "ink", align="centre")
+        if self.button("allow all", CX - 212, 568, 200, 52, size=26, on=bool(banned)):
+            self.ban([])
+        if self.button("done", CX + 12, 568, 200, 52, "pink", size=28) or self.click and not self.inside(CX - 340, CY - 260, 680, 520, self.click):
+            self.choosing = False
+        self.click = None
+
+    def ban(self, kinds):
+        self.st["banned"] = self.set["banned"] = kinds             # remembered for my next table
+        self.send("ban", cards=kinds)
+        self.save()
+
+    def results(self):
+        """The round is over: who won, and how often everybody cheated. -> where each face is"""
+        st, me = self.st, self.st["you"]
+        cheats = lambda p: sum(p["did"][:4])
+        players = sorted(st["players"], key=lambda p: (-cheats(p), -p["did"][4], p["left"]))
+        pages = max(1, math.ceil(len(players) / ROWS))
+        self.page = min(self.page, pages - 1)
+        self.put(self.pen.panel(792, 656, "card"), 735, 346)
+        self.text("%s won!" % self.name(st["winner"]) if st["winner"] else "Round over", 735, 62, 50, "redink", align="centre")
+        most = cheats(players[0])
+        names = [self.name(p["id"]) for p in players if cheats(p) == most]
+        times = ("once" if most == 1 else "%d times" % most) + " each" * (len(names) > 1)
+        names = "%d players" % len(names) if len(names) > 3 else " and ".join([", ".join(names[:-1])] * (len(names) > 1) + names[-1:])
+        self.text("Nobody cheated. Really?" if not most else "%s cheated the most: %s" % (names, times), 735, 108, 28, align="centre")
+        columns = (("cards", "left"), ("", "peeked"), ("hid a", "card"), ("wrong", "card"), ("took", "too few"), ("all", "cheats"), ("times", "caught"))
+        for i, (one, two) in enumerate(columns):
+            self.text(one, 632 + i * 76, 146, 20, align="centre")
+            self.text(two, 632 + i * 76, 166, 20, align="centre")
+        self.put(self.pen.shape("under", 760, 12, [(line((-372, 0), (372, 0)), 3, "ink", False)]), 735, 186)
+        pos = {p["id"]: (1090, 600) for p in players}                # those on other pages
+        for i, p in enumerate(players[self.page * ROWS:(self.page + 1) * ROWS]):
+            y, emo = 218 + i * 46, self.emo.get(p["id"])
+            pos[p["id"]] = (378, y)
+            if p["id"] == me:
+                self.put(self.pen.panel(760, 42, "hi", None), 735, y)
+            ink = "onhi" if p["id"] == me else "ink"
+            self.face(p["look"], emo[0] if emo and emo[1] > self.now else None, 378, y, .38)
+            self.text(p["name"] + (" (away)" if p["away"] else ""), 412, y, 26, ink)
+            if not p["left"] and p["id"] != st["winner"]:
+                self.text("just sat down", 632, y, 22, ink)
+                continue
+            for k, n in enumerate((p["left"], *p["did"][:4], cheats(p), p["did"][4])):
+                self.text(str(n), 632 + k * 76, y, 30 if k in (5, 6) else 26, ink if k == 0 or p["id"] == me else "redink" if n and k >= 5 else ink if n else "blue", align="centre")
+        pos[me] = (88, 632)
+        if pages > 1:
+            if self.button("<", 956, 42, 38, 38, size=22, on=self.page > 0):
+                self.page -= 1
+            self.text("%d of %d" % (self.page + 1, pages), 1030, 61, 22, align="centre")
+            if self.button(">", 1066, 42, 38, 38, size=22, on=self.page < pages - 1):
+                self.page += 1
+        if st["host"] == me:
+            self.more_or_fewer(360, 606, 142, 21)
+            self.settings_button(664, 606, 206, 21, "")
+            n = len(players)
+            if self.button("Deal again!" if n > 1 else "waiting for players", 882, 598, 226, 64, "pink", size=34 if n > 1 else 22, on=n > 1):
                 self.send("start")
         else:
-            self.text("Waiting for the host to deal.", CX, 390, 28, align="centre")
+            self.text("Waiting for the host to deal.", 378, 630, 26)
+            self.without(790, 628)
+        return pos
+
+    def friends(self):
+        """For the host: what the others type to get in."""
         if self.server:
             self.text("Friends join with:", 52, 146, 27, "redink")
             self.text("same Wi-Fi:", 52, 190, 23)

@@ -2,6 +2,7 @@ class_name GameClient extends Node3D
 ## Lo que ve, oye y pulsa una persona. Nunca decide nada del juego.
 
 signal quit_game
+const Voice := preload("res://src/voice.gd")
 const RAYS := 512
 const VIEW_MASK := Level.SOLID | Level.TREE | Level.VEG
 const DELAY := 4                 # ticks de retraso con que se dibuja a los demás
@@ -9,6 +10,7 @@ const DELAY := 4                 # ticks de retraso con que se dibuja a los dem�
 var level: Level
 var me: Actor
 var audio: GameAudio
+var voice: Voice
 var cam: Camera3D
 var hud: Control
 var fog: ShaderMaterial
@@ -44,6 +46,7 @@ func _init(lv: Level) -> void: level = lv
 func _ready() -> void:
 	me = Actor.new(level); add_child(me); me.global_position = Vector3(-9, 0.05, 20)
 	audio = GameAudio.new(); add_child(audio)
+	voice = Voice.new(); add_child(voice)
 	my_view = Figure.new(0, Color(0.30, 0.34, 0.22)); add_child(my_view)
 	cam = Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.size = 15.0; cam.near = 1.0; cam.far = 45.0
@@ -107,6 +110,8 @@ func _on_message(what: String, x: Array) -> void:
 		"sound":
 			audio.play(x[0], x[1], x[2], x[3], x[4], x[5])
 			if x[1] >= 0 and x[3] > 18: arcs.append({"az": x[1], "l": x[2], "t": 0.9, "s": clampf((x[3] - 14) / 50.0, 0.15, 1.0)})
+		"voice": if x.size() == 6: voice.hear(x[0], x[1], x[2], x[3], x[4], x[5])
+		"company": voice.company = x[0]
 		"tracer":
 			_tracer(x[0], x[1], x[2])
 			if x[0] != x[1]:
@@ -325,4 +330,8 @@ func _draw_hud() -> void:
 	hud.draw_string(f, Vector2(150, sz.y - 22), "Cargadores %d · Vendas %d%s" % [st.mags, st.band, " (H para curarte)" if hp < 60 and st.band > 0 else ""], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, dim)
 	hud.draw_string(f, Vector2(20, sz.y - 22), "Salud %d" % ceili(hp), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, dim if hp > 40 else Color(1, 0.5, 0.4))
 	hud.draw_string(f, Vector2(sz.x - 320, sz.y - 22), "%s · Bajas %d · Muertes %d" % ["Duelo" if info.duel else "Cooperativo", st.kills, st.deaths], HORIZONTAL_ALIGNMENT_RIGHT, 300, 15, dim * Color(1, 1, 1, 0.8))
+	if voice.company:
+		var vc := Color(1, 0.85, 0.5) if voice.speaking > 0 else (dim if voice.mic and not voice.missing and voice.sound else Color(1, 0.5, 0.4))
+		hud.draw_string(f, Vector2(20, sz.y - 46), voice.label(), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, vc)
+		if voice.speaking > 0: hud.draw_circle(Vector2(12, sz.y - 51), 4, vc)
 	if msg_t > 0: hud.draw_string(f, Vector2(0, 60), msg, HORIZONTAL_ALIGNMENT_CENTER, sz.x, 22, dim)

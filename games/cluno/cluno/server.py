@@ -10,16 +10,16 @@ import socket
 import threading
 import time
 
-from common import net, profile
+from common import net, profile, voice
 
 from .looks import clean_look, random_look
-from .rules import MAX_PLAYERS, Game, is_legal, COLOURS
+from .rules import COLOURS, MAX_PLAYERS, PLAYING, Game, is_legal
 
-VERSION = 4
+VERSION = 6
 MAX_LINE = 16384         # a client never needs to send more than this: the first message has their picture
 MAX_CONNECTIONS = 48
 MSGS_PER_SECOND = 40
-EMOTES = ("laugh", "rage", "cry", "shock", "cool", "saint", "suspicious", "devil", "sleep")
+EMOTES = ("laugh", "rage", "cry", "shock", "cool", "saint", "giggle", "devil", "sleep")
 BOT_NAMES = ["Bruno", "Olga", "Teo", "Iris", "Mako", "Nadia", "Pim", "Lola", "Hugo", "Vera",
              "Otto", "Zoe", "Rai", "Gala", "Nico", "Alma", "Leo", "Uma", "Ciro", "Eva", "Max",
              "Noa", "Kai", "Ada", "Gus", "Mia", "Ivo", "Lia", "Tom", "Pia", "Rex"]
@@ -35,6 +35,7 @@ class Conn:
         self.w, self.player = writer, None
         self.seen = time.monotonic()
         self.budget, self.refill = MSGS_PER_SECOND, time.monotonic()
+        self.talk = voice.Limit()
 
     def send(self, msg):
         try:
@@ -54,7 +55,7 @@ class Conn:
 
 
 class Server:
-    def __init__(self, port=net.PORT, host_key=None, rng=None, bot_speed=1.0, announce=False):
+    def __init__(self, port=net.PORT, host_key=None, rng=None, bot_speed=1.0, announce=False, banned=()):
         self.port, self.host_key, self.announce = port, host_key, announce
         self.rng = rng or random.Random()
         self.game = Game(self.rng)
@@ -63,6 +64,8 @@ class Server:
         self.host_id = None
         self.speed = bot_speed
         self.bot_turn, self.bot_steps = 0, []
+        self.game.ban(banned)
+        self.race, self.reflexes = None, {}        # the J that is being touched, and when computer players do it
         self.debts = {}            # computer player -> [cards they really mean to take, time of the next one]
         self.error = None
         self.ready = threading.Event()
@@ -135,7 +138,9 @@ class Server:
                 if not line:
                     break
                 msg = self.parse(line)
-                if msg and c.allowed():
+                if msg and msg.get("t") == "voice":    # its own limit: whoever talks can still play
+                    self.voice(c, msg.get("v"))
+                elif msg and c.allowed():
                     self.handle(c, msg)
         except (asyncio.TimeoutError, ValueError, OSError, asyncio.IncompleteReadError):
             pass
@@ -218,16 +223,26 @@ class Server:
             if c.player and c.player is not but:
                 c.send(msg)
 
+    def voice(self, c, text):
+        """What somebody says goes to all the others, but not to who is behind: cards matter more."""
+        if c.player and voice.fits(text) and c.talk.ok():
+            for o in list(self.conns):
+                if o.player and o is not c and o.w.transport.get_write_buffer_size() < 30_000:
+                    o.send({"t": "voice", "p": c.player.id, "v": text})
+
     def log(self, text):
         self.everyone({"t": "fx", "k": "log", "text": text})
 
     def push(self):
-        fx, self.game.fx = self.game.fx, []
         for c in list(self.conns):
             if c.player:
                 v = self.game.view(c.player)
                 v.update(t="state", host=self.host_id)
                 c.send(v)
+        self.happened()
+
+    def happened(self):
+        fx, self.game.fx = self.game.fx, []
         for f in fx:
             self.everyone(dict(f, t="fx"))
 
@@ -252,6 +267,8 @@ class Server:
             changed = g.pass_turn(p)
         elif t == "take":
             changed = g.take(p)
+        elif t == "takeall":
+            changed = g.take_all(p)
         elif t == "stop":
             changed = g.stop(p)
         elif t == "hide":
@@ -264,8 +281,8 @@ class Server:
                 self.push()                   # everyone sees who looked at what, not the card
         elif t == "accuse" and target:
             changed = g.accuse(p, target) is not None
-        elif t == "cluno":
-            changed = g.cluno(p)
+        elif t == "touch":
+            self.touch(p, m.get("s"))
         elif t == "emote" and m.get("e") in EMOTES:
             self.everyone({"t": "fx", "k": "emote", "p": p.id, "e": m["e"]})
         elif p.id == self.host_id:
@@ -273,10 +290,17 @@ class Server:
         if changed:
             self.push()
 
+    def touch(self, p, seconds=None):
+        """Up to 32 people touch the J in the same second: one word about each, and everything once it is decided."""
+        if self.game.touch(p, seconds):
+            self.push() if self.game.phase != "touch" else self.happened()
+
     def host_action(self, t, m, g):
         if t == "start":
             self.began, self.first_turn = time.time(), g.turns
             return g.start()
+        if t == "ban":
+            return g.ban(m.get("cards"))
         if t == "addbot":
             used = {p.name for p in g.players}
             name = next((n for n in BOT_NAMES if n not in used), "Bot")
@@ -295,8 +319,10 @@ class Server:
             self.push()
             if g.phase == "over" and g.winner:
                 self.finish()
-        if g.phase in ("play", "verdict"):
+        if g.phase in PLAYING:
             self.bot_debts(now)
+        if g.phase == "touch":
+            self.bot_touch(now)
         if g.phase == "verdict":
             self.bot_verdict(now)
         elif g.phase == "play" and g.cur and (g.cur.bot or g.cur.away) and not g.cur.owe:
@@ -306,12 +332,23 @@ class Server:
         """The round has a winner: everybody gets to know the same, for their profiles."""
         g, players = self.game, []
         for p, place, left in g.standing():
-            stats = {k: n for k, n in p.count.items() if k != "Seconds"}
+            stats = {k: n for k, n in p.count.items() if k not in ("Seconds", "Seconds to touch a J")}
+            if p.count["J cards touched"]:
+                stats["Seconds to touch a J"] = round(p.count["Seconds to touch a J"] / p.count["J cards touched"], 2)
             stats["Seconds per turn"] = round(p.count["Seconds"] / max(1, p.count["Turns"]), 1)
             players.append(profile.player(p.card or profile.admit(None, [], p.name), place, left, p.bot, **stats))
         match = profile.match("cluno", VERSION, "Round", self.began, players, ranked=True, turns=g.turns - self.first_turn, computers=sum(p.bot for p in g.players))
         match["online"] = sum(c.player is not None for c in self.conns) > 1
         self.everyone({"t": "match", "match": match, "cards": [p.card for p in g.players if p.card]})
+
+    def bot_touch(self, now):
+        """Computer players, and the computer for whoever is away, are about as quick as people."""
+        g = self.game
+        if self.race is not g.race:
+            self.race, self.reflexes = g.race, {}
+        for p in [p for p in g.race["left"] if p.bot or p.away]:
+            if g.phase == "touch" and now >= self.reflexes.setdefault(p, now + self.speed * self.rng.uniform(.8, 2.2)):
+                self.touch(p)
 
     def bot_verdict(self, now):
         g = self.game
@@ -342,8 +379,6 @@ class Server:
                 continue
             answers = [c for c in p.hand if c["v"][0] == "+" and is_legal(c, g.pile[-1])]
             if p is g.cur and g.open and answers and g.phase == "play" and rng.random() < 0.9:
-                if len(p.hand) == 2 and rng.random() < 0.85:
-                    g.cluno(p)
                 done = g.play(p, rng.choice(answers)["id"], rng.choice(COLOURS))
             else:
                 done = False
@@ -397,8 +432,6 @@ class Server:
         elif cheeky and bad and rng.random() < 0.1:
             ok = []
         card = rng.choice(ok or bad)
-        if len(p.hand) == 2 and rng.random() < 0.85:
-            g.cluno(p)
         if rng.random() < 0.12:
             self.everyone({"t": "fx", "k": "emote", "p": p.id, "e": rng.choice(EMOTES)})
         g.play(p, card["id"], rng.choice(COLOURS))

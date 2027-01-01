@@ -9,4 +9,4 @@ page.py     buttons, text and keys, which those pages share. photo.py: pictures 
 It runs with the Python that the games share (common/start.py) and draws with pygame-ce. Every game stays a program of its own:
 they use different versions of SDL, and ClaudioWars another engine, which cannot live in one process.
 """
-VERSION = "0.1"                                  # of Claudio Party as a whole: the release tool reads it here. Each game has its own
+VERSION = "0.2"                                  # of Claudio Party as a whole: the release tool reads it here. Each game has its own

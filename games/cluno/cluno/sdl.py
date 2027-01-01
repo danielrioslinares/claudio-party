@@ -14,7 +14,7 @@ with warnings.catch_warnings():
     from sdl2 import sdlttf as T
 
 KEYS = {S.SDLK_BACKSPACE: "backspace", S.SDLK_TAB: "tab", S.SDLK_RETURN: "enter", S.SDLK_KP_ENTER: "enter",
-        S.SDLK_ESCAPE: "escape", S.SDLK_F11: "f11"}
+        S.SDLK_ESCAPE: "escape", S.SDLK_F11: "f11", S.SDLK_F4: "f4", S.SDLK_F5: "f5"}
 
 
 class Error(Exception):
@@ -129,7 +129,7 @@ class Screen:
                 k = e.key.keysym
                 if k.sym == S.SDLK_v and k.mod & (S.KMOD_CTRL | S.KMOD_GUI):
                     out.append(("key", "paste"))
-                elif k.sym in KEYS and not (k.sym == S.SDLK_F11 and e.key.repeat):
+                elif k.sym in KEYS and not (k.sym in (S.SDLK_F4, S.SDLK_F5, S.SDLK_F11) and e.key.repeat):
                     out.append(("key", KEYS[k.sym]))
         return out
 

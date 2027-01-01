@@ -418,6 +418,21 @@ def _icon(n, px, c):
         disc(0, 0, 4)
         if n == "noeye":
             path([(-10, 10), (10, -10)], w=2.6)
+    elif n in ("mic", "nomic"):
+        bar(-4.5, -13, 9, 16, r=4.5)
+        path([(8 * math.cos(a), -1 + 8 * math.sin(a)) for a in [math.radians(i * 9) for i in range(21)]], w=2.2)
+        path([(0, 7), (0, 12)], w=2.2)
+        path([(-5, 12), (5, 12)], w=2.2)
+        if n == "nomic":
+            path([(-11, 12), (11, -12)], w=2.8)
+    elif n in ("sound", "nosound"):
+        poly([(-12, -4), (-7, -4), (0, -10), (0, 10), (-7, 4), (-12, 4)], c)
+        if n == "sound":
+            for r in (6, 11):
+                path([(2 + r * math.cos(a), r * math.sin(a)) for a in [math.radians(i * 9 - 45) for i in range(11)]], w=2.2)
+        else:
+            path([(5, -5), (13, 5)], w=2.4)
+            path([(5, 5), (13, -5)], w=2.4)
     elif n in ("up", "down"):
         d = -1 if n == "up" else 1
         path([(-7, -3 * d), (0, 5 * d), (7, -3 * d)], w=3)

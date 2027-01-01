@@ -63,6 +63,7 @@ func _start_client() -> void:
 	if world == null: world = Node3D.new(); add_child(world); world.add_child(Level.new())
 	client = GameClient.new(world.get_child(0)); world.add_child(client)
 	client.show_arcs = cfg.get_value("o", "arcs", false)
+	client.voice.mic = cfg.get_value("o", "mic", true); client.voice.sound = cfg.get_value("o", "voices", true)
 	if Net.server: Net.server.add_player(1)
 	if Net.server and multiplayer.multiplayer_peer is ENetMultiplayerPeer: _waiting()
 
@@ -146,7 +147,7 @@ func _menu(note: String) -> void:
 	ip_box = LineEdit.new(); ip_box.placeholder_text = "83.45.1.2"; ip_box.text = cfg.get_value("o", "ip", ""); ip_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL; ip_box.text_submitted.connect(func(_t): _join_text()); h.add_child(ip_box)
 	_button(h, "Entrar", _join_text)
 	_options(r)
-	_label(v, "WASD moverse · Ratón mirar · Clic derecho apuntar · Clic izquierdo disparar · Mayús correr · Ctrl agacharse · Q/E inclinarse\nF puertas y coger suministros · H curarte con una venda · R recargar · T mirar el cargador · B automático o tiro a tiro · Esc pausa", 15, 0.65)
+	_label(v, "WASD moverse · Ratón mirar · Clic derecho apuntar · Clic izquierdo disparar · Mayús correr · Ctrl agacharse · Q/E inclinarse\nF puertas y coger suministros · H curarte con una venda · R recargar · T mirar el cargador · B automático o tiro a tiro · F4 micrófono · F5 voces · Esc pausa", 15, 0.65)
 	Net.listen_lan(true); _refresh_games()
 
 func _options(p: Node) -> void:
@@ -181,6 +182,11 @@ func _ear_test() -> void:
 
 func _unhandled_key_input(e: InputEvent) -> void:
 	if e.is_pressed() and not e.is_echo() and e.physical_keycode == KEY_ESCAPE and client: _toggle_pause()
+	elif e.is_pressed() and not e.is_echo() and client and e.physical_keycode in [KEY_F4, KEY_F5]:
+		var v := client.voice
+		if e.physical_keycode == KEY_F4: v.mic = not v.mic
+		else: v.sound = not v.sound
+		cfg.set_value("o", "mic", v.mic); cfg.set_value("o", "voices", v.sound); cfg.save(CFG)
 
 func _copy(p: Node, where: String, address: String) -> void:
 	var h := HBoxContainer.new(); p.add_child(h)

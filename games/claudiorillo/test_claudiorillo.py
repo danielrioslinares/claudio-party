@@ -155,6 +155,12 @@ class Network(unittest.TestCase):
             other = net.Client("127.0.0.1", server.port, self.hello("Eve-and-more", **wrong))
             wait(lambda: not other.inbox.empty())
             self.assertEqual(other.inbox.get(), {"k": "error", "e": answer})
+        for bad in (None, 7, "", [], "x" * 9000):
+            ana.send({"k": "voice", "v": bad})
+        ana.send({"k": "voice", "v": "AAAAAAAA"})
+        wait(lambda: state(leo) and "voice" in seen[leo])
+        self.assertEqual(seen[leo]["voice"], {"k": "voice", "i": state(leo)["players"][0]["id"], "v": "AAAAAAAA"}, "voices go to the others")
+        self.assertNotIn("voice", state(ana) and seen[ana], "but do not come back")
         ana.send({"k": "start"})
         wait(lambda: state(leo).get("phase") == "choose")
         leo.line.close()                                      # the connection breaks: Leo comes back by himself
@@ -204,6 +210,9 @@ class Window(unittest.TestCase):
                   for i, n in enumerate(("Leo", "Mia"))]
         r = a.server.room
         wait(lambda: frames(1) or len(a.st["players"]) == 3)
+        self.assertTrue(a.talk, "with others in the room one can talk")
+        a.talk.talking = lambda: {"me", a.st["players"][-1]["id"]}
+        picture("lobby-talking")
         by = {"Leo": others[0], "Mia": others[1], "Ana": a.client}
         seen = set()
 
@@ -251,7 +260,7 @@ class Window(unittest.TestCase):
         a.quit_room()
         a.screen = "home"
         frames()
-        self.assertIsNone(a.client or a.server)
+        self.assertIsNone(a.client or a.server or a.talk)
         for c in others:
             c.close()
         a.finder.stop(), a.sound.close(), a.lock.close()

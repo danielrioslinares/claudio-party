@@ -1,11 +1,11 @@
 """Network: one JSON message per line over TCP. common/net.py finds rooms in the same network and opens the router."""
 import asyncio, hmac, json, queue, socket, threading, time
-from common import net
+from common import net, voice
 from common.net import PORT
 from common.net import packed as pack
 from .room import Room
 
-VERSION = 3
+VERSION = 4
 LIMIT = 600_000
 
 
@@ -63,14 +63,14 @@ class Server:
         self.busy += 1
         self.writers.add(wr)
         wr.get_extra_info("socket").setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-        p = None
+        p, talk = None, voice.Limit()
 
         def send(m):
             if wr.is_closing():
                 return
             if m is None or wr.transport.get_write_buffer_size() > 20_000_000:
                 wr.close()
-            else:
+            elif m["k"] != "voice" or wr.transport.get_write_buffer_size() < 30_000:       # who is behind needs the game, not the words
                 wr.write(pack(m))
         try:
             line = await asyncio.wait_for(rd.readline(), 10)
@@ -94,8 +94,12 @@ class Server:
             p = r
             while line := await rd.readline():
                 m = json.loads(line)
-                if isinstance(m, dict) and p.send is send:
+                if not isinstance(m, dict) or p.send is not send:
+                    continue
+                if m.get("k") != "voice":
                     self.room.on(p, m)
+                elif voice.fits(m.get("v")) and talk.ok():
+                    self.room.all({"k": "voice", "i": p.id, "v": m["v"]}, p)
         except (ValueError, OSError, asyncio.TimeoutError, asyncio.IncompleteReadError, RecursionError):
             pass
         finally:

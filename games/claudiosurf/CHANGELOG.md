@@ -1,5 +1,10 @@
 # Changes
 
+## 0.29
+
+- Talk to the other PCs while you play. The microphone is open as soon as another PC is in the game: F4 turns it off and on, F5 the voices of the others. At the top you see who is talking. Use headphones, or the others hear your song through your microphone.
+- PCs need the same version to play online together.
+
 ## 0.28
 
 - Friends join with the address of the host and nothing else. There are no codes any more. The router is asked as soon as you host.

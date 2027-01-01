@@ -103,6 +103,15 @@ HEADS = (oval(0, 0, 35), oval(0, 1, 31, 38), oval(0, 2, 40, 32), rounded(34, 34,
 SKINS = ("card", "peach", "brown", "gold", "green", "blue", "wild", "pink", "orange")
 COLOURS = ("red", "blue", "gold", "green", "wild", "orange", "pink", "brown", "card", "ink")
 
+# an open hand, pointing up, for touching a J
+PALM = curve((-10, 31), (-11, 17), (-20, 8), (-22, 0), (-17, -2), (-10, 5), (-12, -15), (-9, -21), (-5, -16), (-4, -4), (-4, -22), (0, -29), (4, -22), (4, -4),
+             (6, -18), (10, -23), (12, -17), (11, -1), (14, -11), (18, -14), (19, -8), (15, 9), (12, 18), (11, 31), (-10, 31))
+# the cap of a jester, for the J: (shape, colour)
+CAP = ((curve((-19, 0), (-27, -18), (-42, -16), (-36, -30), (-14, -30), (0, -2), (-19, 0)), "gold"),
+       (curve((19, 0), (27, -18), (42, -16), (36, -30), (14, -30), (0, -2), (19, 0)), "blue"),
+       (curve((-17, 0), (-15, -24), (0, -45), (15, -24), (17, 0), (0, -5), (-17, 0)), "pink"),
+       (oval(-43, -12, 5), "card"), (oval(43, -12, 5), "card"), (oval(0, -48, 5), "card"))
+
 # eyes: (white of the eyes, lines over them)
 EYES = (((oval(-12, -1, 8), oval(12, -1, 8)), ()),
         ((oval(-13, -1, 11), oval(13, -1, 11)), ()),
@@ -159,6 +168,11 @@ EXTRAS = ((),
           ((line((14, 13), (28, 5), (31, 11), (17, 19), (14, 13)), "peach"), (line((21, 9), (24, 15)), None)))
 
 
+# giggle, after Daniel's own drawing: eyes that look up, a wide smile, and a round hand on the middle of it
+UP_EYES = (oval(-14, -6, 8.5), oval(14, -6, 8.5))
+HAND = oval(4, 22, 9.5)
+
+
 def emote_shapes(emote):
     """-> skin colour, ink lines, solid ink, extra lines, their colour"""
     closed = [curve((-20, -4), (-13, 3), (-6, -4)), curve((6, -4), (13, 3), (20, -4))]
@@ -181,13 +195,13 @@ def emote_shapes(emote):
                 [line((-25, -8), (-3, -8), (-6, 5), (-20, 6), (-25, -8)), line((3, -8), (25, -8), (20, 6), (6, 5), (3, -8))], [], "ink")
     if emote == "saint":
         return "card", closed + [curve((-7, 13), (0, 17), (7, 13))], [], [oval(0, -78, 26, 7)], "goldink"
-    if emote == "suspicious":
-        return ("orange", [line((-22, -7), (-4, -4)), line((-21, 3), (-5, 4)), oval(13, -1, 9), curve((3, -15), (13, -22), (23, -16)), line((-8, 19), (3, 17), (10, 20))],
-                [oval(-9, 0, 3), oval(9, 0, 3.4)], [], "ink")
     if emote == "devil":
         return ("wild", [line((-23, -12), (-5, -4)), line((23, -12), (5, -4)), curve((-17, 9), (-9, 19), (0, 22), (9, 19), (17, 9)), line((-17, 9), (17, 9)),
                          line((-9, 10), (-7, 18)), line((0, 10), (0, 21)), line((9, 10), (7, 18))],
                 [oval(-12, 0, 4), oval(12, 0, 4), curve((-31, -22), (-45, -34), (-42, -55), (-33, -40), (-20, -33), (-31, -22)), curve((31, -22), (45, -34), (42, -55), (33, -40), (20, -33), (31, -22))], [], "ink")
+    if emote == "giggle":
+        smile = [(21 * math.cos(a), 5 + 18 * math.sin(a)) for a in (math.pi * k / 24 for k in range(25))]
+        return "pink", [smile], [oval(-14, -9, 5), oval(14, -9, 5)], [], "ink"
     return ("blue", closed + [oval(2, 17, 4, 5)], [],                                                # sleep
             [line((28, -44), (38, -44), (28, -33), (38, -33)), line((42, -64), (55, -64), (42, -50), (55, -50))], "blueink")
 
@@ -233,7 +247,7 @@ class Pen:
 
     # -- things
     def card(self, card, zoom=1.0):
-        c, v, col = card["c"], card["v"], card.get("col") or card["c"]
+        c, v, col, joker = card["c"], card["v"], card.get("col") or card["c"], "j" in card
 
         def paint(k, wob):
             cx, cy = 62, 87
@@ -253,10 +267,23 @@ class Pen:
                 ink += [oval(0, 0, 28), line((-19, 20), (19, -20))]
             for q in ink:
                 self.stroke(wob(q, 1.6), k, cx, cy, 4, self.c["ink"])
-            if v not in ("rev", "skip"):
+            if joker:                                      # a J in a jester's cap, and the number in two corners
+                for q, colour in CAP:
+                    q = wob([(x * .84, y * .84 - 20) for x, y in q], 1.2)
+                    self.fill(q, k, cx, cy, self.c[colour])
+                    self.stroke(q, k, cx, cy, 3, self.c["ink"])
+                self.screen.stamp("J", 92 * k, self.c["ink"], cx * k, (cy + 19) * k)
+                self.screen.stamp(v, 36 * k, self.c["ink"], 13 * k, 3 * k, centred=False)
+                self.screen.stamp(v, 36 * k, self.c["ink"], (cx + 39) * k, (cy + 60) * k)
+            elif v not in ("rev", "skip"):
                 self.screen.stamp(v, (46 if len(v) > 2 else 64) * k, self.c["ink"], cx * k, cy * k)
                 self.screen.stamp(v, 27 * k, self.c["ink"], 13 * k, 6 * k, centred=False)
-        return self.sprite("card%s%s%s" % (c, v, col), 124, 174, zoom, paint)
+        return self.sprite("card%s%s%s%s" % (c, v, col, "j" * joker), 124, 174, zoom, paint)
+
+    def hand(self, look, zoom=1.0):
+        """The open hand of somebody with this look."""
+        skin = SKINS[look[1]]
+        return self.shape("palm" + skin, 52, 72, [(PALM, 0, skin, True), (PALM, 3, "ink", False)], zoom)
 
     def back(self, kind=0, lit=False, zoom=1.0):
         def paint(k, wob):
@@ -277,7 +304,7 @@ class Pen:
         skin = SKINS[skin]
         if emote:
             skin, ink, solid, more, more_colour = emote_shapes(emote)
-            whites = ()
+            whites = UP_EYES if emote == "giggle" else ()
         hc, tc = COLOURS[hair_colour], COLOURS[hat_colour]
 
         def paint(k, wob):
@@ -314,6 +341,8 @@ class Pen:
                     self.stroke(wob(q, 1.8), k, cx, cy, 3.4, self.c["card"] if tc == "ink" else i)
                 else:
                     shape(q, c or tc)
+            if emote == "giggle":
+                shape(HAND, skin, 3.4, 1.2)
             for q in more:
                 self.stroke(wob(q, 1.6), k, cx, cy, 3.4, self.c[more_colour])
         return self.sprite("face%s%s" % (look, emote or ""), 120, 150, zoom, paint), not emote

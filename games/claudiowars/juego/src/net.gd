@@ -12,7 +12,7 @@ const PORT := 47800
 const SEARCH := 47801
 const QUESTION := "ClaudioParty?"
 const GROUP := "239.255.77.55"
-const VERSION := "0.3"
+const VERSION := "0.4"
 
 var server: GameServer
 var client_only := false
@@ -75,11 +75,23 @@ func to_peer(peer: int, what: String, args: Array) -> void:
 	if is_local(peer): message.emit(what, args)
 	elif not multiplayer.get_peers().has(peer): return
 	elif what == "snap": _snap.rpc_id(peer, args)
+	elif what == "voice": _voice.rpc_id(peer, args)
 	else: _event.rpc_id(peer, what, args)
 
 func send_input(packs: Array) -> void:
 	if server: server.recv_input(1, packs)
 	elif client_only and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED: _input_rpc.rpc_id(1, packs)
+
+func send_voice(data: PackedByteArray) -> void:
+	if server: server.recv_voice(1, data)
+	elif client_only and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED: _say.rpc_id(1, data)
+
+@rpc("any_peer", "call_remote", "unreliable_ordered", 4)
+func _say(data: PackedByteArray) -> void:
+	if server: server.recv_voice(multiplayer.get_remote_sender_id(), data)
+
+@rpc("authority", "call_remote", "unreliable_ordered", 5)
+func _voice(args: Array) -> void: message.emit("voice", args)
 
 @rpc("any_peer", "call_remote", "reliable")
 func _hello(ver: String, card: Dictionary = {}) -> void:

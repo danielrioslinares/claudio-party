@@ -27,8 +27,24 @@ def role(name, place, plan):
     from beatit import chart, game, online, paths, sdl, vector, wire
     from beatit.crew import Seat
     from beatit.sdl import Event, Key
-    from common import profile
+    from common import profile, voice
     place, me = pathlib.Path(place), int(name[1])
+
+    class Talk:                                                  # the voice chat without a sound card: tests/check_voice.py has the rest
+        mic, sound, heard = "on", True, []
+
+        def __init__(self, send):
+            self.send = send
+
+        def hear(self, who, text):
+            Talk.heard.append([who, text])
+
+        def talking(self):
+            return {who for who, _ in Talk.heard} | {voice.ME}
+
+        def key(self, name): ...
+        def close(self): ...
+    voice.Voice = Talk
     for who in (("Ana",), ("Leo", "Eva"), ())[me]:
         profile.make(who)
     host = me == 0
@@ -77,6 +93,14 @@ def role(name, place, plan):
             app.screen.join(*next(at for at in app.screen.search.found if at[1] == port))
         until(lambda: app.net and app.net.pcs, 20, "the way in")
         (place / "first").write_text("")
+    until(lambda: len(app.net.pcs) == 3 and app.net.talk, 60, "somebody to talk to")
+    began = time.perf_counter()
+    until(lambda: time.perf_counter() - began > 0.5, 5)
+    for n in range(20):
+        app.net.talk.send(f"AAAA{me}{n:03}")
+    if not host:
+        app.net.talk.send("x" * 9000)                            # no voice: the host passes it to nobody
+    until(lambda: len(Talk.heard) >= 40, 10, "the voices of the others")
 
     for number, song in enumerate(plan):
         if not app.net:
@@ -152,6 +176,7 @@ def role(name, place, plan):
         frame()
     app.save()
     out["history"] = app.history.games
+    out["heard"] = Talk.heard
     out["matches"] = {p.name: p.matches() for p in profile.everybody()}
     out["elo"] = {p.name: p.ratings("claudiosurf") for p in profile.everybody()}
     out["high"] = {k: [r["name"] for r in v] for k, v in app.scores.runs.items()}
@@ -322,6 +347,8 @@ elif __name__ == "__main__":
     if "leaving" not in sys.argv:
         plan = [{**versus, "potato": True, "shots": {"0": [[20, "host"]], "1": [[20, "guest"]]}}, {**versus, "pause": 1}, {**band, "style": "Boss"}]
         found, kept, left = play(plan, pictures)
+        for me, f in enumerate(found):
+            assert sorted(f["heard"]) == sorted([who, f"AAAA{who}{n:03}"] for who in range(3) if who != me for n in range(20)), "everybody hears the two others, and knows who it is"
         for n in range(3):
             songs = [f["songs"][n] for f in found]
             assert len({s["print"] for s in songs}) == 1, "every PC builds the same game"

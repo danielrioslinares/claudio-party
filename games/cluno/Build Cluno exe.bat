@@ -19,7 +19,7 @@ if errorlevel 1 goto failed
 
 echo [2/3] Building, this takes a minute or two...
 if exist "%WORK%\dist\Cluno.exe" del "%WORK%\dist\Cluno.exe"
-"%VPY%" -m PyInstaller --noconfirm --clean --log-level WARN --onefile --windowed --name Cluno --paths "%~dp0..\.." --collect-all sdl2dll --add-data "%CD%\cluno\assets;cluno\assets" --distpath "%WORK%\dist" --workpath "%WORK%\work" --specpath "%WORK%" play.py
+"%VPY%" -m PyInstaller --noconfirm --clean --log-level WARN --onefile --windowed --name Cluno --paths "%~dp0..\.." --collect-all sdl2dll --add-binary "%~dp0..\..\common\SDL3.dll;common" --add-binary "%~dp0..\..\common\opus.dll;common" --add-data "%CD%\cluno\assets;cluno\assets" --distpath "%WORK%\dist" --workpath "%WORK%\work" --specpath "%WORK%" play.py
 if errorlevel 1 goto failed
 if not exist "%WORK%\dist\Cluno.exe" goto failed
 

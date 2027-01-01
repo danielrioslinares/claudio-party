@@ -1,4 +1,4 @@
-CLAUDIOWARS · PROTOTIPO 0.3
+CLAUDIOWARS · PROTOTIPO 0.4
 
 EMPEZAR
 Ábrelo desde Claudio Party, o haz doble clic en Jugar.cmd. No hay que instalar nada: Godot, el motor, está en la
@@ -13,6 +13,11 @@ Igual que en los demás juegos de Claudio Party.
 Por internet hace falta que el router deje pasar. El juego se lo pide solo. Si el router no
 sabe hacerlo, abre en él a mano el puerto 47800, TCP y UDP. Es el mismo para todos los juegos.
 
+HABLAR
+El micrófono se abre en cuanto entra la otra persona. F4 lo apaga y enciende, F5 calla al otro.
+Solo os oís si estáis cerca: la voz llega desde donde está quien habla, más floja con la distancia
+y apagada por paredes y puertas cerradas.
+
 SERVIDOR APARTE (opcional)
 Abre una terminal en esta carpeta y escribe:
 godot\Godot_v4.8-stable_win64_console.exe --headless --path juego -- --server
@@ -21,7 +26,7 @@ Añade --duelo, --sin-campanero o --port=47800 si hace falta. Usa el puerto 4780
 CONTROLES
 WASD moverse · Ratón mirar · Clic derecho apuntar · Clic izquierdo disparar
 Mayús correr · Ctrl o C agacharse · Q/E inclinarse · F puertas y coger · R recargar
-H curarte con una venda · T mirar el cargador · B automático o tiro a tiro · Esc pausa
+H curarte con una venda · T mirar el cargador · B automático o tiro a tiro · F4 micrófono · F5 voces · Esc pausa
 
 MAPA Y SUMINISTROS
 Sal a la calle: hay bosque al norte y al oeste (con una cabaña) y campo al sur (con una granja).

@@ -46,8 +46,9 @@ class Link:
         threading.Thread(target=self._listen, daemon=True).start()
         threading.Thread(target=self._talk, daemon=True).start()
 
-    def send(self, message):
-        if self.alive:
+    def send(self, message, spare=False):
+        """spare: it may be left out if the other side is behind, like words that would only come late."""
+        if self.alive and not (spare and len(self._first) > 30):
             data = json.dumps(message, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
             with self._more:
                 self._first.append((0, data))

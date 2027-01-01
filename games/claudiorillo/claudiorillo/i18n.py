@@ -37,6 +37,11 @@ e_bad|La sala ha rechazado la conexión.|The room refused the connection.
 e_port|No se puede abrir el puerto 47800 en este ordenador.|Port 47800 cannot be opened on this computer.
 e_nick|Escribe primero tu apodo.|Type your nickname first.
 e_ip|Escribe la dirección IP de la sala.|Type the room's IP address.
+v_on|Micrófono encendido (F4)|Microphone on (F4)
+v_off|Micrófono apagado (F4)|Microphone off (F4)
+v_none|No hay micrófono, o Windows no deja usarlo|No microphone, or Windows does not allow it
+v_sound1|Oyes a los demás (F5)|You hear the others (F5)
+v_sound0|No oyes a los demás (F5)|You do not hear the others (F5)
 reconnect|Conexión perdida. Reconectando...|Connection lost. Reconnecting...
 players|Jugadores|Players
 host|anfitrión|host
