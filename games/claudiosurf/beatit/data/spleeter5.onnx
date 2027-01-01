@@ -1,0 +1,2161 @@
+	beat-it:£ô
+‰
+mix
+conv2d/kernel
+conv2d/biasvocals/down1/convvocals/down1/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+Û
+vocals/down1/conv
+batch_normalization/gamma
+batch_normalization/beta
+batch_normalization/moving_mean
+#batch_normalization/moving_variancevocals/down1/normvocals/down1/norm"BatchNormalization*
+epsilonoƒ: 
+<
+vocals/down1/normvocals/down1/eluvocals/down1/elu"Elu
+š
+vocals/down1/elu
+conv2d_1/kernel
+conv2d_1/biasvocals/down2/convvocals/down2/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+ã
+vocals/down2/conv
+batch_normalization_1/gamma
+batch_normalization_1/beta
+!batch_normalization_1/moving_mean
+%batch_normalization_1/moving_variancevocals/down2/normvocals/down2/norm"BatchNormalization*
+epsilonoƒ: 
+<
+vocals/down2/normvocals/down2/eluvocals/down2/elu"Elu
+š
+vocals/down2/elu
+conv2d_2/kernel
+conv2d_2/biasvocals/down3/convvocals/down3/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+ã
+vocals/down3/conv
+batch_normalization_2/gamma
+batch_normalization_2/beta
+!batch_normalization_2/moving_mean
+%batch_normalization_2/moving_variancevocals/down3/normvocals/down3/norm"BatchNormalization*
+epsilonoƒ: 
+<
+vocals/down3/normvocals/down3/eluvocals/down3/elu"Elu
+š
+vocals/down3/elu
+conv2d_3/kernel
+conv2d_3/biasvocals/down4/convvocals/down4/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+ã
+vocals/down4/conv
+batch_normalization_3/gamma
+batch_normalization_3/beta
+!batch_normalization_3/moving_mean
+%batch_normalization_3/moving_variancevocals/down4/normvocals/down4/norm"BatchNormalization*
+epsilonoƒ: 
+<
+vocals/down4/normvocals/down4/eluvocals/down4/elu"Elu
+š
+vocals/down4/elu
+conv2d_4/kernel
+conv2d_4/biasvocals/down5/convvocals/down5/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+ã
+vocals/down5/conv
+batch_normalization_4/gamma
+batch_normalization_4/beta
+!batch_normalization_4/moving_mean
+%batch_normalization_4/moving_variancevocals/down5/normvocals/down5/norm"BatchNormalization*
+epsilonoƒ: 
+<
+vocals/down5/normvocals/down5/eluvocals/down5/elu"Elu
+š
+vocals/down5/elu
+conv2d_5/kernel
+conv2d_5/biasvocals/down6/convvocals/down6/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+¬
+vocals/down6/conv
+conv2d_transpose/kernel
+conv2d_transpose/biasvocals/up1/upvocals/up1/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+4
+vocals/up1/upvocals/up1/eluvocals/up1/elu"Elu
+Ü
+vocals/up1/elu
+batch_normalization_6/gamma
+batch_normalization_6/beta
+!batch_normalization_6/moving_mean
+%batch_normalization_6/moving_variancevocals/up1/normvocals/up1/norm"BatchNormalization*
+epsilonoƒ: 
+U
+vocals/down5/conv
+vocals/up1/normvocals/join1vocals/join1"Concat*
+axis 
+«
+vocals/join1
+conv2d_transpose_1/kernel
+conv2d_transpose_1/biasvocals/up2/upvocals/up2/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+4
+vocals/up2/upvocals/up2/eluvocals/up2/elu"Elu
+Ü
+vocals/up2/elu
+batch_normalization_7/gamma
+batch_normalization_7/beta
+!batch_normalization_7/moving_mean
+%batch_normalization_7/moving_variancevocals/up2/normvocals/up2/norm"BatchNormalization*
+epsilonoƒ: 
+U
+vocals/down4/conv
+vocals/up2/normvocals/join2vocals/join2"Concat*
+axis 
+«
+vocals/join2
+conv2d_transpose_2/kernel
+conv2d_transpose_2/biasvocals/up3/upvocals/up3/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+4
+vocals/up3/upvocals/up3/eluvocals/up3/elu"Elu
+Ü
+vocals/up3/elu
+batch_normalization_8/gamma
+batch_normalization_8/beta
+!batch_normalization_8/moving_mean
+%batch_normalization_8/moving_variancevocals/up3/normvocals/up3/norm"BatchNormalization*
+epsilonoƒ: 
+U
+vocals/down3/conv
+vocals/up3/normvocals/join3vocals/join3"Concat*
+axis 
+«
+vocals/join3
+conv2d_transpose_3/kernel
+conv2d_transpose_3/biasvocals/up4/upvocals/up4/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+4
+vocals/up4/upvocals/up4/eluvocals/up4/elu"Elu
+Ü
+vocals/up4/elu
+batch_normalization_9/gamma
+batch_normalization_9/beta
+!batch_normalization_9/moving_mean
+%batch_normalization_9/moving_variancevocals/up4/normvocals/up4/norm"BatchNormalization*
+epsilonoƒ: 
+U
+vocals/down2/conv
+vocals/up4/normvocals/join4vocals/join4"Concat*
+axis 
+«
+vocals/join4
+conv2d_transpose_4/kernel
+conv2d_transpose_4/biasvocals/up5/upvocals/up5/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+4
+vocals/up5/upvocals/up5/eluvocals/up5/elu"Elu
+à
+vocals/up5/elu
+batch_normalization_10/gamma
+batch_normalization_10/beta
+"batch_normalization_10/moving_mean
+&batch_normalization_10/moving_variancevocals/up5/normvocals/up5/norm"BatchNormalization*
+epsilonoƒ: 
+U
+vocals/down1/conv
+vocals/up5/normvocals/join5vocals/join5"Concat*
+axis 
+«
+vocals/join5
+conv2d_transpose_5/kernel
+conv2d_transpose_5/biasvocals/up6/upvocals/up6/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+4
+vocals/up6/upvocals/up6/eluvocals/up6/elu"Elu
+à
+vocals/up6/elu
+batch_normalization_11/gamma
+batch_normalization_11/beta
+"batch_normalization_11/moving_mean
+&batch_normalization_11/moving_variancevocals/up6/normvocals/up6/norm"BatchNormalization*
+epsilonoƒ: 
+‘
+vocals/up6/norm
+conv2d_6/kernel
+conv2d_6/biasvocals/logitvocals/logit"Conv*
+	dilations@@ *
+kernel_shape@@ *
+pads@@@@ 
+:
+vocals/logit
+onevocals/stackvocals/stack"	Unsqueeze
+‹
+mix
+conv2d_7/kernel
+conv2d_7/biaspiano/down1/convpiano/down1/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+ä
+piano/down1/conv
+batch_normalization_12/gamma
+batch_normalization_12/beta
+"batch_normalization_12/moving_mean
+&batch_normalization_12/moving_variancepiano/down1/normpiano/down1/norm"BatchNormalization*
+epsilonoƒ: 
+9
+piano/down1/normpiano/down1/elupiano/down1/elu"Elu
+—
+piano/down1/elu
+conv2d_8/kernel
+conv2d_8/biaspiano/down2/convpiano/down2/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+ä
+piano/down2/conv
+batch_normalization_13/gamma
+batch_normalization_13/beta
+"batch_normalization_13/moving_mean
+&batch_normalization_13/moving_variancepiano/down2/normpiano/down2/norm"BatchNormalization*
+epsilonoƒ: 
+9
+piano/down2/normpiano/down2/elupiano/down2/elu"Elu
+—
+piano/down2/elu
+conv2d_9/kernel
+conv2d_9/biaspiano/down3/convpiano/down3/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+ä
+piano/down3/conv
+batch_normalization_14/gamma
+batch_normalization_14/beta
+"batch_normalization_14/moving_mean
+&batch_normalization_14/moving_variancepiano/down3/normpiano/down3/norm"BatchNormalization*
+epsilonoƒ: 
+9
+piano/down3/normpiano/down3/elupiano/down3/elu"Elu
+™
+piano/down3/elu
+conv2d_10/kernel
+conv2d_10/biaspiano/down4/convpiano/down4/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+ä
+piano/down4/conv
+batch_normalization_15/gamma
+batch_normalization_15/beta
+"batch_normalization_15/moving_mean
+&batch_normalization_15/moving_variancepiano/down4/normpiano/down4/norm"BatchNormalization*
+epsilonoƒ: 
+9
+piano/down4/normpiano/down4/elupiano/down4/elu"Elu
+™
+piano/down4/elu
+conv2d_11/kernel
+conv2d_11/biaspiano/down5/convpiano/down5/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+ä
+piano/down5/conv
+batch_normalization_16/gamma
+batch_normalization_16/beta
+"batch_normalization_16/moving_mean
+&batch_normalization_16/moving_variancepiano/down5/normpiano/down5/norm"BatchNormalization*
+epsilonoƒ: 
+9
+piano/down5/normpiano/down5/elupiano/down5/elu"Elu
+™
+piano/down5/elu
+conv2d_12/kernel
+conv2d_12/biaspiano/down6/convpiano/down6/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+­
+piano/down6/conv
+conv2d_transpose_6/kernel
+conv2d_transpose_6/biaspiano/up1/uppiano/up1/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+1
+piano/up1/uppiano/up1/elupiano/up1/elu"Elu
+Ý
+piano/up1/elu
+batch_normalization_18/gamma
+batch_normalization_18/beta
+"batch_normalization_18/moving_mean
+&batch_normalization_18/moving_variancepiano/up1/normpiano/up1/norm"BatchNormalization*
+epsilonoƒ: 
+Q
+piano/down5/conv
+piano/up1/normpiano/join1piano/join1"Concat*
+axis 
+¨
+piano/join1
+conv2d_transpose_7/kernel
+conv2d_transpose_7/biaspiano/up2/uppiano/up2/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+1
+piano/up2/uppiano/up2/elupiano/up2/elu"Elu
+Ý
+piano/up2/elu
+batch_normalization_19/gamma
+batch_normalization_19/beta
+"batch_normalization_19/moving_mean
+&batch_normalization_19/moving_variancepiano/up2/normpiano/up2/norm"BatchNormalization*
+epsilonoƒ: 
+Q
+piano/down4/conv
+piano/up2/normpiano/join2piano/join2"Concat*
+axis 
+¨
+piano/join2
+conv2d_transpose_8/kernel
+conv2d_transpose_8/biaspiano/up3/uppiano/up3/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+1
+piano/up3/uppiano/up3/elupiano/up3/elu"Elu
+Ý
+piano/up3/elu
+batch_normalization_20/gamma
+batch_normalization_20/beta
+"batch_normalization_20/moving_mean
+&batch_normalization_20/moving_variancepiano/up3/normpiano/up3/norm"BatchNormalization*
+epsilonoƒ: 
+Q
+piano/down3/conv
+piano/up3/normpiano/join3piano/join3"Concat*
+axis 
+¨
+piano/join3
+conv2d_transpose_9/kernel
+conv2d_transpose_9/biaspiano/up4/uppiano/up4/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+1
+piano/up4/uppiano/up4/elupiano/up4/elu"Elu
+Ý
+piano/up4/elu
+batch_normalization_21/gamma
+batch_normalization_21/beta
+"batch_normalization_21/moving_mean
+&batch_normalization_21/moving_variancepiano/up4/normpiano/up4/norm"BatchNormalization*
+epsilonoƒ: 
+Q
+piano/down2/conv
+piano/up4/normpiano/join4piano/join4"Concat*
+axis 
+ª
+piano/join4
+conv2d_transpose_10/kernel
+conv2d_transpose_10/biaspiano/up5/uppiano/up5/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+1
+piano/up5/uppiano/up5/elupiano/up5/elu"Elu
+Ý
+piano/up5/elu
+batch_normalization_22/gamma
+batch_normalization_22/beta
+"batch_normalization_22/moving_mean
+&batch_normalization_22/moving_variancepiano/up5/normpiano/up5/norm"BatchNormalization*
+epsilonoƒ: 
+Q
+piano/down1/conv
+piano/up5/normpiano/join5piano/join5"Concat*
+axis 
+ª
+piano/join5
+conv2d_transpose_11/kernel
+conv2d_transpose_11/biaspiano/up6/uppiano/up6/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+1
+piano/up6/uppiano/up6/elupiano/up6/elu"Elu
+Ý
+piano/up6/elu
+batch_normalization_23/gamma
+batch_normalization_23/beta
+"batch_normalization_23/moving_mean
+&batch_normalization_23/moving_variancepiano/up6/normpiano/up6/norm"BatchNormalization*
+epsilonoƒ: 
+
+piano/up6/norm
+conv2d_13/kernel
+conv2d_13/biaspiano/logitpiano/logit"Conv*
+	dilations@@ *
+kernel_shape@@ *
+pads@@@@ 
+7
+piano/logit
+onepiano/stackpiano/stack"	Unsqueeze
+
+mix
+conv2d_14/kernel
+conv2d_14/biasdrums/down1/convdrums/down1/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+ä
+drums/down1/conv
+batch_normalization_24/gamma
+batch_normalization_24/beta
+"batch_normalization_24/moving_mean
+&batch_normalization_24/moving_variancedrums/down1/normdrums/down1/norm"BatchNormalization*
+epsilonoƒ: 
+9
+drums/down1/normdrums/down1/eludrums/down1/elu"Elu
+™
+drums/down1/elu
+conv2d_15/kernel
+conv2d_15/biasdrums/down2/convdrums/down2/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+ä
+drums/down2/conv
+batch_normalization_25/gamma
+batch_normalization_25/beta
+"batch_normalization_25/moving_mean
+&batch_normalization_25/moving_variancedrums/down2/normdrums/down2/norm"BatchNormalization*
+epsilonoƒ: 
+9
+drums/down2/normdrums/down2/eludrums/down2/elu"Elu
+™
+drums/down2/elu
+conv2d_16/kernel
+conv2d_16/biasdrums/down3/convdrums/down3/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+ä
+drums/down3/conv
+batch_normalization_26/gamma
+batch_normalization_26/beta
+"batch_normalization_26/moving_mean
+&batch_normalization_26/moving_variancedrums/down3/normdrums/down3/norm"BatchNormalization*
+epsilonoƒ: 
+9
+drums/down3/normdrums/down3/eludrums/down3/elu"Elu
+™
+drums/down3/elu
+conv2d_17/kernel
+conv2d_17/biasdrums/down4/convdrums/down4/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+ä
+drums/down4/conv
+batch_normalization_27/gamma
+batch_normalization_27/beta
+"batch_normalization_27/moving_mean
+&batch_normalization_27/moving_variancedrums/down4/normdrums/down4/norm"BatchNormalization*
+epsilonoƒ: 
+9
+drums/down4/normdrums/down4/eludrums/down4/elu"Elu
+™
+drums/down4/elu
+conv2d_18/kernel
+conv2d_18/biasdrums/down5/convdrums/down5/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+ä
+drums/down5/conv
+batch_normalization_28/gamma
+batch_normalization_28/beta
+"batch_normalization_28/moving_mean
+&batch_normalization_28/moving_variancedrums/down5/normdrums/down5/norm"BatchNormalization*
+epsilonoƒ: 
+9
+drums/down5/normdrums/down5/eludrums/down5/elu"Elu
+™
+drums/down5/elu
+conv2d_19/kernel
+conv2d_19/biasdrums/down6/convdrums/down6/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+¯
+drums/down6/conv
+conv2d_transpose_12/kernel
+conv2d_transpose_12/biasdrums/up1/updrums/up1/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+1
+drums/up1/updrums/up1/eludrums/up1/elu"Elu
+Ý
+drums/up1/elu
+batch_normalization_30/gamma
+batch_normalization_30/beta
+"batch_normalization_30/moving_mean
+&batch_normalization_30/moving_variancedrums/up1/normdrums/up1/norm"BatchNormalization*
+epsilonoƒ: 
+Q
+drums/down5/conv
+drums/up1/normdrums/join1drums/join1"Concat*
+axis 
+ª
+drums/join1
+conv2d_transpose_13/kernel
+conv2d_transpose_13/biasdrums/up2/updrums/up2/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+1
+drums/up2/updrums/up2/eludrums/up2/elu"Elu
+Ý
+drums/up2/elu
+batch_normalization_31/gamma
+batch_normalization_31/beta
+"batch_normalization_31/moving_mean
+&batch_normalization_31/moving_variancedrums/up2/normdrums/up2/norm"BatchNormalization*
+epsilonoƒ: 
+Q
+drums/down4/conv
+drums/up2/normdrums/join2drums/join2"Concat*
+axis 
+ª
+drums/join2
+conv2d_transpose_14/kernel
+conv2d_transpose_14/biasdrums/up3/updrums/up3/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+1
+drums/up3/updrums/up3/eludrums/up3/elu"Elu
+Ý
+drums/up3/elu
+batch_normalization_32/gamma
+batch_normalization_32/beta
+"batch_normalization_32/moving_mean
+&batch_normalization_32/moving_variancedrums/up3/normdrums/up3/norm"BatchNormalization*
+epsilonoƒ: 
+Q
+drums/down3/conv
+drums/up3/normdrums/join3drums/join3"Concat*
+axis 
+ª
+drums/join3
+conv2d_transpose_15/kernel
+conv2d_transpose_15/biasdrums/up4/updrums/up4/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+1
+drums/up4/updrums/up4/eludrums/up4/elu"Elu
+Ý
+drums/up4/elu
+batch_normalization_33/gamma
+batch_normalization_33/beta
+"batch_normalization_33/moving_mean
+&batch_normalization_33/moving_variancedrums/up4/normdrums/up4/norm"BatchNormalization*
+epsilonoƒ: 
+Q
+drums/down2/conv
+drums/up4/normdrums/join4drums/join4"Concat*
+axis 
+ª
+drums/join4
+conv2d_transpose_16/kernel
+conv2d_transpose_16/biasdrums/up5/updrums/up5/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+1
+drums/up5/updrums/up5/eludrums/up5/elu"Elu
+Ý
+drums/up5/elu
+batch_normalization_34/gamma
+batch_normalization_34/beta
+"batch_normalization_34/moving_mean
+&batch_normalization_34/moving_variancedrums/up5/normdrums/up5/norm"BatchNormalization*
+epsilonoƒ: 
+Q
+drums/down1/conv
+drums/up5/normdrums/join5drums/join5"Concat*
+axis 
+ª
+drums/join5
+conv2d_transpose_17/kernel
+conv2d_transpose_17/biasdrums/up6/updrums/up6/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+1
+drums/up6/updrums/up6/eludrums/up6/elu"Elu
+Ý
+drums/up6/elu
+batch_normalization_35/gamma
+batch_normalization_35/beta
+"batch_normalization_35/moving_mean
+&batch_normalization_35/moving_variancedrums/up6/normdrums/up6/norm"BatchNormalization*
+epsilonoƒ: 
+
+drums/up6/norm
+conv2d_20/kernel
+conv2d_20/biasdrums/logitdrums/logit"Conv*
+	dilations@@ *
+kernel_shape@@ *
+pads@@@@ 
+7
+drums/logit
+onedrums/stackdrums/stack"	Unsqueeze
+‹
+mix
+conv2d_21/kernel
+conv2d_21/biasbass/down1/convbass/down1/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+á
+bass/down1/conv
+batch_normalization_36/gamma
+batch_normalization_36/beta
+"batch_normalization_36/moving_mean
+&batch_normalization_36/moving_variancebass/down1/normbass/down1/norm"BatchNormalization*
+epsilonoƒ: 
+6
+bass/down1/normbass/down1/elubass/down1/elu"Elu
+–
+bass/down1/elu
+conv2d_22/kernel
+conv2d_22/biasbass/down2/convbass/down2/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+á
+bass/down2/conv
+batch_normalization_37/gamma
+batch_normalization_37/beta
+"batch_normalization_37/moving_mean
+&batch_normalization_37/moving_variancebass/down2/normbass/down2/norm"BatchNormalization*
+epsilonoƒ: 
+6
+bass/down2/normbass/down2/elubass/down2/elu"Elu
+–
+bass/down2/elu
+conv2d_23/kernel
+conv2d_23/biasbass/down3/convbass/down3/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+á
+bass/down3/conv
+batch_normalization_38/gamma
+batch_normalization_38/beta
+"batch_normalization_38/moving_mean
+&batch_normalization_38/moving_variancebass/down3/normbass/down3/norm"BatchNormalization*
+epsilonoƒ: 
+6
+bass/down3/normbass/down3/elubass/down3/elu"Elu
+–
+bass/down3/elu
+conv2d_24/kernel
+conv2d_24/biasbass/down4/convbass/down4/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+á
+bass/down4/conv
+batch_normalization_39/gamma
+batch_normalization_39/beta
+"batch_normalization_39/moving_mean
+&batch_normalization_39/moving_variancebass/down4/normbass/down4/norm"BatchNormalization*
+epsilonoƒ: 
+6
+bass/down4/normbass/down4/elubass/down4/elu"Elu
+–
+bass/down4/elu
+conv2d_25/kernel
+conv2d_25/biasbass/down5/convbass/down5/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+á
+bass/down5/conv
+batch_normalization_40/gamma
+batch_normalization_40/beta
+"batch_normalization_40/moving_mean
+&batch_normalization_40/moving_variancebass/down5/normbass/down5/norm"BatchNormalization*
+epsilonoƒ: 
+6
+bass/down5/normbass/down5/elubass/down5/elu"Elu
+–
+bass/down5/elu
+conv2d_26/kernel
+conv2d_26/biasbass/down6/convbass/down6/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+¬
+bass/down6/conv
+conv2d_transpose_18/kernel
+conv2d_transpose_18/biasbass/up1/upbass/up1/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+.
+bass/up1/upbass/up1/elubass/up1/elu"Elu
+Ú
+bass/up1/elu
+batch_normalization_42/gamma
+batch_normalization_42/beta
+"batch_normalization_42/moving_mean
+&batch_normalization_42/moving_variancebass/up1/normbass/up1/norm"BatchNormalization*
+epsilonoƒ: 
+M
+bass/down5/conv
+bass/up1/norm
+bass/join1
+bass/join1"Concat*
+axis 
+§
+
+bass/join1
+conv2d_transpose_19/kernel
+conv2d_transpose_19/biasbass/up2/upbass/up2/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+.
+bass/up2/upbass/up2/elubass/up2/elu"Elu
+Ú
+bass/up2/elu
+batch_normalization_43/gamma
+batch_normalization_43/beta
+"batch_normalization_43/moving_mean
+&batch_normalization_43/moving_variancebass/up2/normbass/up2/norm"BatchNormalization*
+epsilonoƒ: 
+M
+bass/down4/conv
+bass/up2/norm
+bass/join2
+bass/join2"Concat*
+axis 
+§
+
+bass/join2
+conv2d_transpose_20/kernel
+conv2d_transpose_20/biasbass/up3/upbass/up3/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+.
+bass/up3/upbass/up3/elubass/up3/elu"Elu
+Ú
+bass/up3/elu
+batch_normalization_44/gamma
+batch_normalization_44/beta
+"batch_normalization_44/moving_mean
+&batch_normalization_44/moving_variancebass/up3/normbass/up3/norm"BatchNormalization*
+epsilonoƒ: 
+M
+bass/down3/conv
+bass/up3/norm
+bass/join3
+bass/join3"Concat*
+axis 
+§
+
+bass/join3
+conv2d_transpose_21/kernel
+conv2d_transpose_21/biasbass/up4/upbass/up4/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+.
+bass/up4/upbass/up4/elubass/up4/elu"Elu
+Ú
+bass/up4/elu
+batch_normalization_45/gamma
+batch_normalization_45/beta
+"batch_normalization_45/moving_mean
+&batch_normalization_45/moving_variancebass/up4/normbass/up4/norm"BatchNormalization*
+epsilonoƒ: 
+M
+bass/down2/conv
+bass/up4/norm
+bass/join4
+bass/join4"Concat*
+axis 
+§
+
+bass/join4
+conv2d_transpose_22/kernel
+conv2d_transpose_22/biasbass/up5/upbass/up5/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+.
+bass/up5/upbass/up5/elubass/up5/elu"Elu
+Ú
+bass/up5/elu
+batch_normalization_46/gamma
+batch_normalization_46/beta
+"batch_normalization_46/moving_mean
+&batch_normalization_46/moving_variancebass/up5/normbass/up5/norm"BatchNormalization*
+epsilonoƒ: 
+M
+bass/down1/conv
+bass/up5/norm
+bass/join5
+bass/join5"Concat*
+axis 
+§
+
+bass/join5
+conv2d_transpose_23/kernel
+conv2d_transpose_23/biasbass/up6/upbass/up6/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+.
+bass/up6/upbass/up6/elubass/up6/elu"Elu
+Ú
+bass/up6/elu
+batch_normalization_47/gamma
+batch_normalization_47/beta
+"batch_normalization_47/moving_mean
+&batch_normalization_47/moving_variancebass/up6/normbass/up6/norm"BatchNormalization*
+epsilonoƒ: 
+
+bass/up6/norm
+conv2d_27/kernel
+conv2d_27/bias
+bass/logit
+bass/logit"Conv*
+	dilations@@ *
+kernel_shape@@ *
+pads@@@@ 
+4
+
+bass/logit
+one
+bass/stack
+bass/stack"	Unsqueeze
+
+mix
+conv2d_28/kernel
+conv2d_28/biasother/down1/convother/down1/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+ä
+other/down1/conv
+batch_normalization_48/gamma
+batch_normalization_48/beta
+"batch_normalization_48/moving_mean
+&batch_normalization_48/moving_varianceother/down1/normother/down1/norm"BatchNormalization*
+epsilonoƒ: 
+9
+other/down1/normother/down1/eluother/down1/elu"Elu
+™
+other/down1/elu
+conv2d_29/kernel
+conv2d_29/biasother/down2/convother/down2/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+ä
+other/down2/conv
+batch_normalization_49/gamma
+batch_normalization_49/beta
+"batch_normalization_49/moving_mean
+&batch_normalization_49/moving_varianceother/down2/normother/down2/norm"BatchNormalization*
+epsilonoƒ: 
+9
+other/down2/normother/down2/eluother/down2/elu"Elu
+™
+other/down2/elu
+conv2d_30/kernel
+conv2d_30/biasother/down3/convother/down3/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+ä
+other/down3/conv
+batch_normalization_50/gamma
+batch_normalization_50/beta
+"batch_normalization_50/moving_mean
+&batch_normalization_50/moving_varianceother/down3/normother/down3/norm"BatchNormalization*
+epsilonoƒ: 
+9
+other/down3/normother/down3/eluother/down3/elu"Elu
+™
+other/down3/elu
+conv2d_31/kernel
+conv2d_31/biasother/down4/convother/down4/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+ä
+other/down4/conv
+batch_normalization_51/gamma
+batch_normalization_51/beta
+"batch_normalization_51/moving_mean
+&batch_normalization_51/moving_varianceother/down4/normother/down4/norm"BatchNormalization*
+epsilonoƒ: 
+9
+other/down4/normother/down4/eluother/down4/elu"Elu
+™
+other/down4/elu
+conv2d_32/kernel
+conv2d_32/biasother/down5/convother/down5/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+ä
+other/down5/conv
+batch_normalization_52/gamma
+batch_normalization_52/beta
+"batch_normalization_52/moving_mean
+&batch_normalization_52/moving_varianceother/down5/normother/down5/norm"BatchNormalization*
+epsilonoƒ: 
+9
+other/down5/normother/down5/eluother/down5/elu"Elu
+™
+other/down5/elu
+conv2d_33/kernel
+conv2d_33/biasother/down6/convother/down6/conv"Conv*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+¯
+other/down6/conv
+conv2d_transpose_24/kernel
+conv2d_transpose_24/biasother/up1/upother/up1/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+1
+other/up1/upother/up1/eluother/up1/elu"Elu
+Ý
+other/up1/elu
+batch_normalization_54/gamma
+batch_normalization_54/beta
+"batch_normalization_54/moving_mean
+&batch_normalization_54/moving_varianceother/up1/normother/up1/norm"BatchNormalization*
+epsilonoƒ: 
+Q
+other/down5/conv
+other/up1/normother/join1other/join1"Concat*
+axis 
+ª
+other/join1
+conv2d_transpose_25/kernel
+conv2d_transpose_25/biasother/up2/upother/up2/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+1
+other/up2/upother/up2/eluother/up2/elu"Elu
+Ý
+other/up2/elu
+batch_normalization_55/gamma
+batch_normalization_55/beta
+"batch_normalization_55/moving_mean
+&batch_normalization_55/moving_varianceother/up2/normother/up2/norm"BatchNormalization*
+epsilonoƒ: 
+Q
+other/down4/conv
+other/up2/normother/join2other/join2"Concat*
+axis 
+ª
+other/join2
+conv2d_transpose_26/kernel
+conv2d_transpose_26/biasother/up3/upother/up3/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+1
+other/up3/upother/up3/eluother/up3/elu"Elu
+Ý
+other/up3/elu
+batch_normalization_56/gamma
+batch_normalization_56/beta
+"batch_normalization_56/moving_mean
+&batch_normalization_56/moving_varianceother/up3/normother/up3/norm"BatchNormalization*
+epsilonoƒ: 
+Q
+other/down3/conv
+other/up3/normother/join3other/join3"Concat*
+axis 
+ª
+other/join3
+conv2d_transpose_27/kernel
+conv2d_transpose_27/biasother/up4/upother/up4/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+1
+other/up4/upother/up4/eluother/up4/elu"Elu
+Ý
+other/up4/elu
+batch_normalization_57/gamma
+batch_normalization_57/beta
+"batch_normalization_57/moving_mean
+&batch_normalization_57/moving_varianceother/up4/normother/up4/norm"BatchNormalization*
+epsilonoƒ: 
+Q
+other/down2/conv
+other/up4/normother/join4other/join4"Concat*
+axis 
+ª
+other/join4
+conv2d_transpose_28/kernel
+conv2d_transpose_28/biasother/up5/upother/up5/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+1
+other/up5/upother/up5/eluother/up5/elu"Elu
+Ý
+other/up5/elu
+batch_normalization_58/gamma
+batch_normalization_58/beta
+"batch_normalization_58/moving_mean
+&batch_normalization_58/moving_varianceother/up5/normother/up5/norm"BatchNormalization*
+epsilonoƒ: 
+Q
+other/down1/conv
+other/up5/normother/join5other/join5"Concat*
+axis 
+ª
+other/join5
+conv2d_transpose_29/kernel
+conv2d_transpose_29/biasother/up6/upother/up6/up"ConvTranspose*
+kernel_shape@@ *
+pads@@@@ *
+strides@@ 
+1
+other/up6/upother/up6/eluother/up6/elu"Elu
+Ý
+other/up6/elu
+batch_normalization_59/gamma
+batch_normalization_59/beta
+"batch_normalization_59/moving_mean
+&batch_normalization_59/moving_varianceother/up6/normother/up6/norm"BatchNormalization*
+epsilonoƒ: 
+
+other/up6/norm
+conv2d_34/kernel
+conv2d_34/biasother/logitother/logit"Conv*
+	dilations@@ *
+kernel_shape@@ *
+pads@@@@ 
+7
+other/logit
+oneother/stackother/stack"	Unsqueeze
+f
+vocals/stack
+piano/stack
+drums/stack
+
+bass/stack
+other/stacklogitslogits"Concat*
+axis 
+,
+logitsmasksmasks"Softmax*
+axis 	spleeter5*:Bone*SBconv2d/kernelj
+locationspleeter5.binj
+offset0j
+length3200p*LBconv2d/biasj
+locationspleeter5.binj
+offset3200j
+length64p*ZBbatch_normalization/gammaj
+locationspleeter5.binj
+offset3264j
+length64p*YBbatch_normalization/betaj
+locationspleeter5.binj
+offset3328j
+length64p*`Bbatch_normalization/moving_meanj
+locationspleeter5.binj
+offset3392j
+length64p*dB#batch_normalization/moving_variancej
+locationspleeter5.binj
+offset3456j
+length64p*Y Bconv2d_1/kernelj
+locationspleeter5.binj
+offset3520j
+length51200p*P Bconv2d_1/biasj
+locationspleeter5.binj
+offset54720j
+length128p*^ Bbatch_normalization_1/gammaj
+locationspleeter5.binj
+offset54848j
+length128p*] Bbatch_normalization_1/betaj
+locationspleeter5.binj
+offset54976j
+length128p*d B!batch_normalization_1/moving_meanj
+locationspleeter5.binj
+offset55104j
+length128p*h B%batch_normalization_1/moving_variancej
+locationspleeter5.binj
+offset55232j
+length128p*[@ Bconv2d_2/kernelj
+locationspleeter5.binj
+offset55360j
+length204800p*Q@Bconv2d_2/biasj
+locationspleeter5.binj
+offset260160j
+length256p*_@Bbatch_normalization_2/gammaj
+locationspleeter5.binj
+offset260416j
+length256p*^@Bbatch_normalization_2/betaj
+locationspleeter5.binj
+offset260672j
+length256p*e@B!batch_normalization_2/moving_meanj
+locationspleeter5.binj
+offset260928j
+length256p*i@B%batch_normalization_2/moving_variancej
+locationspleeter5.binj
+offset261184j
+length256p*]€@Bconv2d_3/kernelj
+locationspleeter5.binj
+offset261440j
+length819200p*S€Bconv2d_3/biasj
+locationspleeter5.binj
+offset1080640j
+length512p*a€Bbatch_normalization_3/gammaj
+locationspleeter5.binj
+offset1081152j
+length512p*`€Bbatch_normalization_3/betaj
+locationspleeter5.binj
+offset1081664j
+length512p*g€B!batch_normalization_3/moving_meanj
+locationspleeter5.binj
+offset1082176j
+length512p*k€B%batch_normalization_3/moving_variancej
+locationspleeter5.binj
+offset1082688j
+length512p*`€€Bconv2d_4/kernelj
+locationspleeter5.binj
+offset1083200j
+length3276800p*T€Bconv2d_4/biasj
+locationspleeter5.binj
+offset4360000j
+length1024p*b€Bbatch_normalization_4/gammaj
+locationspleeter5.binj
+offset4361024j
+length1024p*a€Bbatch_normalization_4/betaj
+locationspleeter5.binj
+offset4362048j
+length1024p*h€B!batch_normalization_4/moving_meanj
+locationspleeter5.binj
+offset4363072j
+length1024p*l€B%batch_normalization_4/moving_variancej
+locationspleeter5.binj
+offset4364096j
+length1024p*a€€Bconv2d_5/kernelj
+locationspleeter5.binj
+offset4365120j
+length13107200p*U€Bconv2d_5/biasj
+locationspleeter5.binj
+offset17472320j
+length2048p*j€€Bconv2d_transpose/kernelj
+locationspleeter5.binj
+offset17482560j
+length13107200p*]€Bconv2d_transpose/biasj
+locationspleeter5.binj
+offset30589760j
+length1024p*c€Bbatch_normalization_6/gammaj
+locationspleeter5.binj
+offset30590784j
+length1024p*b€Bbatch_normalization_6/betaj
+locationspleeter5.binj
+offset30591808j
+length1024p*i€B!batch_normalization_6/moving_meanj
+locationspleeter5.binj
+offset30592832j
+length1024p*m€B%batch_normalization_6/moving_variancej
+locationspleeter5.binj
+offset30593856j
+length1024p*k€€Bconv2d_transpose_1/kernelj
+locationspleeter5.binj
+offset30594880j
+length6553600p*^€Bconv2d_transpose_1/biasj
+locationspleeter5.binj
+offset37148480j
+length512p*b€Bbatch_normalization_7/gammaj
+locationspleeter5.binj
+offset37148992j
+length512p*a€Bbatch_normalization_7/betaj
+locationspleeter5.binj
+offset37149504j
+length512p*h€B!batch_normalization_7/moving_meanj
+locationspleeter5.binj
+offset37150016j
+length512p*l€B%batch_normalization_7/moving_variancej
+locationspleeter5.binj
+offset37150528j
+length512p*j€@Bconv2d_transpose_2/kernelj
+locationspleeter5.binj
+offset37151040j
+length1638400p*]@Bconv2d_transpose_2/biasj
+locationspleeter5.binj
+offset38789440j
+length256p*a@Bbatch_normalization_8/gammaj
+locationspleeter5.binj
+offset38789696j
+length256p*`@Bbatch_normalization_8/betaj
+locationspleeter5.binj
+offset38789952j
+length256p*g@B!batch_normalization_8/moving_meanj
+locationspleeter5.binj
+offset38790208j
+length256p*k@B%batch_normalization_8/moving_variancej
+locationspleeter5.binj
+offset38790464j
+length256p*i€ Bconv2d_transpose_3/kernelj
+locationspleeter5.binj
+offset38790720j
+length409600p*] Bconv2d_transpose_3/biasj
+locationspleeter5.binj
+offset39200320j
+length128p*a Bbatch_normalization_9/gammaj
+locationspleeter5.binj
+offset39200448j
+length128p*` Bbatch_normalization_9/betaj
+locationspleeter5.binj
+offset39200576j
+length128p*g B!batch_normalization_9/moving_meanj
+locationspleeter5.binj
+offset39200704j
+length128p*k B%batch_normalization_9/moving_variancej
+locationspleeter5.binj
+offset39200832j
+length128p*h@Bconv2d_transpose_4/kernelj
+locationspleeter5.binj
+offset39200960j
+length102400p*\Bconv2d_transpose_4/biasj
+locationspleeter5.binj
+offset39303360j
+length64p*aBbatch_normalization_10/gammaj
+locationspleeter5.binj
+offset39303424j
+length64p*`Bbatch_normalization_10/betaj
+locationspleeter5.binj
+offset39303488j
+length64p*gB"batch_normalization_10/moving_meanj
+locationspleeter5.binj
+offset39303552j
+length64p*kB&batch_normalization_10/moving_variancej
+locationspleeter5.binj
+offset39303616j
+length64p*f Bconv2d_transpose_5/kernelj
+locationspleeter5.binj
+offset39303680j
+length3200p*[Bconv2d_transpose_5/biasj
+locationspleeter5.binj
+offset39306880j
+length4p*`Bbatch_normalization_11/gammaj
+locationspleeter5.binj
+offset39306884j
+length4p*_Bbatch_normalization_11/betaj
+locationspleeter5.binj
+offset39306888j
+length4p*fB"batch_normalization_11/moving_meanj
+locationspleeter5.binj
+offset39306892j
+length4p*jB&batch_normalization_11/moving_variancej
+locationspleeter5.binj
+offset39306896j
+length4p*[Bconv2d_6/kernelj
+locationspleeter5.binj
+offset39306900j
+length128p*QBconv2d_6/biasj
+locationspleeter5.binj
+offset39307028j
+length8p*\Bconv2d_7/kernelj
+locationspleeter5.binj
+offset39307036j
+length3200p*RBconv2d_7/biasj
+locationspleeter5.binj
+offset39310236j
+length64p*aBbatch_normalization_12/gammaj
+locationspleeter5.binj
+offset39310300j
+length64p*`Bbatch_normalization_12/betaj
+locationspleeter5.binj
+offset39310364j
+length64p*gB"batch_normalization_12/moving_meanj
+locationspleeter5.binj
+offset39310428j
+length64p*kB&batch_normalization_12/moving_variancej
+locationspleeter5.binj
+offset39310492j
+length64p*] Bconv2d_8/kernelj
+locationspleeter5.binj
+offset39310556j
+length51200p*S Bconv2d_8/biasj
+locationspleeter5.binj
+offset39361756j
+length128p*b Bbatch_normalization_13/gammaj
+locationspleeter5.binj
+offset39361884j
+length128p*a Bbatch_normalization_13/betaj
+locationspleeter5.binj
+offset39362012j
+length128p*h B"batch_normalization_13/moving_meanj
+locationspleeter5.binj
+offset39362140j
+length128p*l B&batch_normalization_13/moving_variancej
+locationspleeter5.binj
+offset39362268j
+length128p*^@ Bconv2d_9/kernelj
+locationspleeter5.binj
+offset39362396j
+length204800p*S@Bconv2d_9/biasj
+locationspleeter5.binj
+offset39567196j
+length256p*b@Bbatch_normalization_14/gammaj
+locationspleeter5.binj
+offset39567452j
+length256p*a@Bbatch_normalization_14/betaj
+locationspleeter5.binj
+offset39567708j
+length256p*h@B"batch_normalization_14/moving_meanj
+locationspleeter5.binj
+offset39567964j
+length256p*l@B&batch_normalization_14/moving_variancej
+locationspleeter5.binj
+offset39568220j
+length256p*`€@Bconv2d_10/kernelj
+locationspleeter5.binj
+offset39568476j
+length819200p*U€Bconv2d_10/biasj
+locationspleeter5.binj
+offset40387676j
+length512p*c€Bbatch_normalization_15/gammaj
+locationspleeter5.binj
+offset40388188j
+length512p*b€Bbatch_normalization_15/betaj
+locationspleeter5.binj
+offset40388700j
+length512p*i€B"batch_normalization_15/moving_meanj
+locationspleeter5.binj
+offset40389212j
+length512p*m€B&batch_normalization_15/moving_variancej
+locationspleeter5.binj
+offset40389724j
+length512p*b€€Bconv2d_11/kernelj
+locationspleeter5.binj
+offset40390236j
+length3276800p*V€Bconv2d_11/biasj
+locationspleeter5.binj
+offset43667036j
+length1024p*d€Bbatch_normalization_16/gammaj
+locationspleeter5.binj
+offset43668060j
+length1024p*c€Bbatch_normalization_16/betaj
+locationspleeter5.binj
+offset43669084j
+length1024p*j€B"batch_normalization_16/moving_meanj
+locationspleeter5.binj
+offset43670108j
+length1024p*n€B&batch_normalization_16/moving_variancej
+locationspleeter5.binj
+offset43671132j
+length1024p*c€€Bconv2d_12/kernelj
+locationspleeter5.binj
+offset43672156j
+length13107200p*V€Bconv2d_12/biasj
+locationspleeter5.binj
+offset56779356j
+length2048p*l€€Bconv2d_transpose_6/kernelj
+locationspleeter5.binj
+offset56789596j
+length13107200p*_€Bconv2d_transpose_6/biasj
+locationspleeter5.binj
+offset69896796j
+length1024p*d€Bbatch_normalization_18/gammaj
+locationspleeter5.binj
+offset69897820j
+length1024p*c€Bbatch_normalization_18/betaj
+locationspleeter5.binj
+offset69898844j
+length1024p*j€B"batch_normalization_18/moving_meanj
+locationspleeter5.binj
+offset69899868j
+length1024p*n€B&batch_normalization_18/moving_variancej
+locationspleeter5.binj
+offset69900892j
+length1024p*k€€Bconv2d_transpose_7/kernelj
+locationspleeter5.binj
+offset69901916j
+length6553600p*^€Bconv2d_transpose_7/biasj
+locationspleeter5.binj
+offset76455516j
+length512p*c€Bbatch_normalization_19/gammaj
+locationspleeter5.binj
+offset76456028j
+length512p*b€Bbatch_normalization_19/betaj
+locationspleeter5.binj
+offset76456540j
+length512p*i€B"batch_normalization_19/moving_meanj
+locationspleeter5.binj
+offset76457052j
+length512p*m€B&batch_normalization_19/moving_variancej
+locationspleeter5.binj
+offset76457564j
+length512p*j€@Bconv2d_transpose_8/kernelj
+locationspleeter5.binj
+offset76458076j
+length1638400p*]@Bconv2d_transpose_8/biasj
+locationspleeter5.binj
+offset78096476j
+length256p*b@Bbatch_normalization_20/gammaj
+locationspleeter5.binj
+offset78096732j
+length256p*a@Bbatch_normalization_20/betaj
+locationspleeter5.binj
+offset78096988j
+length256p*h@B"batch_normalization_20/moving_meanj
+locationspleeter5.binj
+offset78097244j
+length256p*l@B&batch_normalization_20/moving_variancej
+locationspleeter5.binj
+offset78097500j
+length256p*i€ Bconv2d_transpose_9/kernelj
+locationspleeter5.binj
+offset78097756j
+length409600p*] Bconv2d_transpose_9/biasj
+locationspleeter5.binj
+offset78507356j
+length128p*b Bbatch_normalization_21/gammaj
+locationspleeter5.binj
+offset78507484j
+length128p*a Bbatch_normalization_21/betaj
+locationspleeter5.binj
+offset78507612j
+length128p*h B"batch_normalization_21/moving_meanj
+locationspleeter5.binj
+offset78507740j
+length128p*l B&batch_normalization_21/moving_variancej
+locationspleeter5.binj
+offset78507868j
+length128p*i@Bconv2d_transpose_10/kernelj
+locationspleeter5.binj
+offset78507996j
+length102400p*]Bconv2d_transpose_10/biasj
+locationspleeter5.binj
+offset78610396j
+length64p*aBbatch_normalization_22/gammaj
+locationspleeter5.binj
+offset78610460j
+length64p*`Bbatch_normalization_22/betaj
+locationspleeter5.binj
+offset78610524j
+length64p*gB"batch_normalization_22/moving_meanj
+locationspleeter5.binj
+offset78610588j
+length64p*kB&batch_normalization_22/moving_variancej
+locationspleeter5.binj
+offset78610652j
+length64p*g Bconv2d_transpose_11/kernelj
+locationspleeter5.binj
+offset78610716j
+length3200p*\Bconv2d_transpose_11/biasj
+locationspleeter5.binj
+offset78613916j
+length4p*`Bbatch_normalization_23/gammaj
+locationspleeter5.binj
+offset78613920j
+length4p*_Bbatch_normalization_23/betaj
+locationspleeter5.binj
+offset78613924j
+length4p*fB"batch_normalization_23/moving_meanj
+locationspleeter5.binj
+offset78613928j
+length4p*jB&batch_normalization_23/moving_variancej
+locationspleeter5.binj
+offset78613932j
+length4p*\Bconv2d_13/kernelj
+locationspleeter5.binj
+offset78613936j
+length128p*RBconv2d_13/biasj
+locationspleeter5.binj
+offset78614064j
+length8p*]Bconv2d_14/kernelj
+locationspleeter5.binj
+offset78614072j
+length3200p*SBconv2d_14/biasj
+locationspleeter5.binj
+offset78617272j
+length64p*aBbatch_normalization_24/gammaj
+locationspleeter5.binj
+offset78617336j
+length64p*`Bbatch_normalization_24/betaj
+locationspleeter5.binj
+offset78617400j
+length64p*gB"batch_normalization_24/moving_meanj
+locationspleeter5.binj
+offset78617464j
+length64p*kB&batch_normalization_24/moving_variancej
+locationspleeter5.binj
+offset78617528j
+length64p*^ Bconv2d_15/kernelj
+locationspleeter5.binj
+offset78617592j
+length51200p*T Bconv2d_15/biasj
+locationspleeter5.binj
+offset78668792j
+length128p*b Bbatch_normalization_25/gammaj
+locationspleeter5.binj
+offset78668920j
+length128p*a Bbatch_normalization_25/betaj
+locationspleeter5.binj
+offset78669048j
+length128p*h B"batch_normalization_25/moving_meanj
+locationspleeter5.binj
+offset78669176j
+length128p*l B&batch_normalization_25/moving_variancej
+locationspleeter5.binj
+offset78669304j
+length128p*_@ Bconv2d_16/kernelj
+locationspleeter5.binj
+offset78669432j
+length204800p*T@Bconv2d_16/biasj
+locationspleeter5.binj
+offset78874232j
+length256p*b@Bbatch_normalization_26/gammaj
+locationspleeter5.binj
+offset78874488j
+length256p*a@Bbatch_normalization_26/betaj
+locationspleeter5.binj
+offset78874744j
+length256p*h@B"batch_normalization_26/moving_meanj
+locationspleeter5.binj
+offset78875000j
+length256p*l@B&batch_normalization_26/moving_variancej
+locationspleeter5.binj
+offset78875256j
+length256p*`€@Bconv2d_17/kernelj
+locationspleeter5.binj
+offset78875512j
+length819200p*U€Bconv2d_17/biasj
+locationspleeter5.binj
+offset79694712j
+length512p*c€Bbatch_normalization_27/gammaj
+locationspleeter5.binj
+offset79695224j
+length512p*b€Bbatch_normalization_27/betaj
+locationspleeter5.binj
+offset79695736j
+length512p*i€B"batch_normalization_27/moving_meanj
+locationspleeter5.binj
+offset79696248j
+length512p*m€B&batch_normalization_27/moving_variancej
+locationspleeter5.binj
+offset79696760j
+length512p*b€€Bconv2d_18/kernelj
+locationspleeter5.binj
+offset79697272j
+length3276800p*V€Bconv2d_18/biasj
+locationspleeter5.binj
+offset82974072j
+length1024p*d€Bbatch_normalization_28/gammaj
+locationspleeter5.binj
+offset82975096j
+length1024p*c€Bbatch_normalization_28/betaj
+locationspleeter5.binj
+offset82976120j
+length1024p*j€B"batch_normalization_28/moving_meanj
+locationspleeter5.binj
+offset82977144j
+length1024p*n€B&batch_normalization_28/moving_variancej
+locationspleeter5.binj
+offset82978168j
+length1024p*c€€Bconv2d_19/kernelj
+locationspleeter5.binj
+offset82979192j
+length13107200p*V€Bconv2d_19/biasj
+locationspleeter5.binj
+offset96086392j
+length2048p*m€€Bconv2d_transpose_12/kernelj
+locationspleeter5.binj
+offset96096632j
+length13107200p*a€Bconv2d_transpose_12/biasj
+locationspleeter5.binj
+offset	109203832j
+length1024p*e€Bbatch_normalization_30/gammaj
+locationspleeter5.binj
+offset	109204856j
+length1024p*d€Bbatch_normalization_30/betaj
+locationspleeter5.binj
+offset	109205880j
+length1024p*k€B"batch_normalization_30/moving_meanj
+locationspleeter5.binj
+offset	109206904j
+length1024p*o€B&batch_normalization_30/moving_variancej
+locationspleeter5.binj
+offset	109207928j
+length1024p*m€€Bconv2d_transpose_13/kernelj
+locationspleeter5.binj
+offset	109208952j
+length6553600p*`€Bconv2d_transpose_13/biasj
+locationspleeter5.binj
+offset	115762552j
+length512p*d€Bbatch_normalization_31/gammaj
+locationspleeter5.binj
+offset	115763064j
+length512p*c€Bbatch_normalization_31/betaj
+locationspleeter5.binj
+offset	115763576j
+length512p*j€B"batch_normalization_31/moving_meanj
+locationspleeter5.binj
+offset	115764088j
+length512p*n€B&batch_normalization_31/moving_variancej
+locationspleeter5.binj
+offset	115764600j
+length512p*l€@Bconv2d_transpose_14/kernelj
+locationspleeter5.binj
+offset	115765112j
+length1638400p*_@Bconv2d_transpose_14/biasj
+locationspleeter5.binj
+offset	117403512j
+length256p*c@Bbatch_normalization_32/gammaj
+locationspleeter5.binj
+offset	117403768j
+length256p*b@Bbatch_normalization_32/betaj
+locationspleeter5.binj
+offset	117404024j
+length256p*i@B"batch_normalization_32/moving_meanj
+locationspleeter5.binj
+offset	117404280j
+length256p*m@B&batch_normalization_32/moving_variancej
+locationspleeter5.binj
+offset	117404536j
+length256p*k€ Bconv2d_transpose_15/kernelj
+locationspleeter5.binj
+offset	117404792j
+length409600p*_ Bconv2d_transpose_15/biasj
+locationspleeter5.binj
+offset	117814392j
+length128p*c Bbatch_normalization_33/gammaj
+locationspleeter5.binj
+offset	117814520j
+length128p*b Bbatch_normalization_33/betaj
+locationspleeter5.binj
+offset	117814648j
+length128p*i B"batch_normalization_33/moving_meanj
+locationspleeter5.binj
+offset	117814776j
+length128p*m B&batch_normalization_33/moving_variancej
+locationspleeter5.binj
+offset	117814904j
+length128p*j@Bconv2d_transpose_16/kernelj
+locationspleeter5.binj
+offset	117815032j
+length102400p*^Bconv2d_transpose_16/biasj
+locationspleeter5.binj
+offset	117917432j
+length64p*bBbatch_normalization_34/gammaj
+locationspleeter5.binj
+offset	117917496j
+length64p*aBbatch_normalization_34/betaj
+locationspleeter5.binj
+offset	117917560j
+length64p*hB"batch_normalization_34/moving_meanj
+locationspleeter5.binj
+offset	117917624j
+length64p*lB&batch_normalization_34/moving_variancej
+locationspleeter5.binj
+offset	117917688j
+length64p*h Bconv2d_transpose_17/kernelj
+locationspleeter5.binj
+offset	117917752j
+length3200p*]Bconv2d_transpose_17/biasj
+locationspleeter5.binj
+offset	117920952j
+length4p*aBbatch_normalization_35/gammaj
+locationspleeter5.binj
+offset	117920956j
+length4p*`Bbatch_normalization_35/betaj
+locationspleeter5.binj
+offset	117920960j
+length4p*gB"batch_normalization_35/moving_meanj
+locationspleeter5.binj
+offset	117920964j
+length4p*kB&batch_normalization_35/moving_variancej
+locationspleeter5.binj
+offset	117920968j
+length4p*]Bconv2d_20/kernelj
+locationspleeter5.binj
+offset	117920972j
+length128p*SBconv2d_20/biasj
+locationspleeter5.binj
+offset	117921100j
+length8p*^Bconv2d_21/kernelj
+locationspleeter5.binj
+offset	117921108j
+length3200p*TBconv2d_21/biasj
+locationspleeter5.binj
+offset	117924308j
+length64p*bBbatch_normalization_36/gammaj
+locationspleeter5.binj
+offset	117924372j
+length64p*aBbatch_normalization_36/betaj
+locationspleeter5.binj
+offset	117924436j
+length64p*hB"batch_normalization_36/moving_meanj
+locationspleeter5.binj
+offset	117924500j
+length64p*lB&batch_normalization_36/moving_variancej
+locationspleeter5.binj
+offset	117924564j
+length64p*_ Bconv2d_22/kernelj
+locationspleeter5.binj
+offset	117924628j
+length51200p*U Bconv2d_22/biasj
+locationspleeter5.binj
+offset	117975828j
+length128p*c Bbatch_normalization_37/gammaj
+locationspleeter5.binj
+offset	117975956j
+length128p*b Bbatch_normalization_37/betaj
+locationspleeter5.binj
+offset	117976084j
+length128p*i B"batch_normalization_37/moving_meanj
+locationspleeter5.binj
+offset	117976212j
+length128p*m B&batch_normalization_37/moving_variancej
+locationspleeter5.binj
+offset	117976340j
+length128p*`@ Bconv2d_23/kernelj
+locationspleeter5.binj
+offset	117976468j
+length204800p*U@Bconv2d_23/biasj
+locationspleeter5.binj
+offset	118181268j
+length256p*c@Bbatch_normalization_38/gammaj
+locationspleeter5.binj
+offset	118181524j
+length256p*b@Bbatch_normalization_38/betaj
+locationspleeter5.binj
+offset	118181780j
+length256p*i@B"batch_normalization_38/moving_meanj
+locationspleeter5.binj
+offset	118182036j
+length256p*m@B&batch_normalization_38/moving_variancej
+locationspleeter5.binj
+offset	118182292j
+length256p*a€@Bconv2d_24/kernelj
+locationspleeter5.binj
+offset	118182548j
+length819200p*V€Bconv2d_24/biasj
+locationspleeter5.binj
+offset	119001748j
+length512p*d€Bbatch_normalization_39/gammaj
+locationspleeter5.binj
+offset	119002260j
+length512p*c€Bbatch_normalization_39/betaj
+locationspleeter5.binj
+offset	119002772j
+length512p*j€B"batch_normalization_39/moving_meanj
+locationspleeter5.binj
+offset	119003284j
+length512p*n€B&batch_normalization_39/moving_variancej
+locationspleeter5.binj
+offset	119003796j
+length512p*c€€Bconv2d_25/kernelj
+locationspleeter5.binj
+offset	119004308j
+length3276800p*W€Bconv2d_25/biasj
+locationspleeter5.binj
+offset	122281108j
+length1024p*e€Bbatch_normalization_40/gammaj
+locationspleeter5.binj
+offset	122282132j
+length1024p*d€Bbatch_normalization_40/betaj
+locationspleeter5.binj
+offset	122283156j
+length1024p*k€B"batch_normalization_40/moving_meanj
+locationspleeter5.binj
+offset	122284180j
+length1024p*o€B&batch_normalization_40/moving_variancej
+locationspleeter5.binj
+offset	122285204j
+length1024p*d€€Bconv2d_26/kernelj
+locationspleeter5.binj
+offset	122286228j
+length13107200p*W€Bconv2d_26/biasj
+locationspleeter5.binj
+offset	135393428j
+length2048p*n€€Bconv2d_transpose_18/kernelj
+locationspleeter5.binj
+offset	135403668j
+length13107200p*a€Bconv2d_transpose_18/biasj
+locationspleeter5.binj
+offset	148510868j
+length1024p*e€Bbatch_normalization_42/gammaj
+locationspleeter5.binj
+offset	148511892j
+length1024p*d€Bbatch_normalization_42/betaj
+locationspleeter5.binj
+offset	148512916j
+length1024p*k€B"batch_normalization_42/moving_meanj
+locationspleeter5.binj
+offset	148513940j
+length1024p*o€B&batch_normalization_42/moving_variancej
+locationspleeter5.binj
+offset	148514964j
+length1024p*m€€Bconv2d_transpose_19/kernelj
+locationspleeter5.binj
+offset	148515988j
+length6553600p*`€Bconv2d_transpose_19/biasj
+locationspleeter5.binj
+offset	155069588j
+length512p*d€Bbatch_normalization_43/gammaj
+locationspleeter5.binj
+offset	155070100j
+length512p*c€Bbatch_normalization_43/betaj
+locationspleeter5.binj
+offset	155070612j
+length512p*j€B"batch_normalization_43/moving_meanj
+locationspleeter5.binj
+offset	155071124j
+length512p*n€B&batch_normalization_43/moving_variancej
+locationspleeter5.binj
+offset	155071636j
+length512p*l€@Bconv2d_transpose_20/kernelj
+locationspleeter5.binj
+offset	155072148j
+length1638400p*_@Bconv2d_transpose_20/biasj
+locationspleeter5.binj
+offset	156710548j
+length256p*c@Bbatch_normalization_44/gammaj
+locationspleeter5.binj
+offset	156710804j
+length256p*b@Bbatch_normalization_44/betaj
+locationspleeter5.binj
+offset	156711060j
+length256p*i@B"batch_normalization_44/moving_meanj
+locationspleeter5.binj
+offset	156711316j
+length256p*m@B&batch_normalization_44/moving_variancej
+locationspleeter5.binj
+offset	156711572j
+length256p*k€ Bconv2d_transpose_21/kernelj
+locationspleeter5.binj
+offset	156711828j
+length409600p*_ Bconv2d_transpose_21/biasj
+locationspleeter5.binj
+offset	157121428j
+length128p*c Bbatch_normalization_45/gammaj
+locationspleeter5.binj
+offset	157121556j
+length128p*b Bbatch_normalization_45/betaj
+locationspleeter5.binj
+offset	157121684j
+length128p*i B"batch_normalization_45/moving_meanj
+locationspleeter5.binj
+offset	157121812j
+length128p*m B&batch_normalization_45/moving_variancej
+locationspleeter5.binj
+offset	157121940j
+length128p*j@Bconv2d_transpose_22/kernelj
+locationspleeter5.binj
+offset	157122068j
+length102400p*^Bconv2d_transpose_22/biasj
+locationspleeter5.binj
+offset	157224468j
+length64p*bBbatch_normalization_46/gammaj
+locationspleeter5.binj
+offset	157224532j
+length64p*aBbatch_normalization_46/betaj
+locationspleeter5.binj
+offset	157224596j
+length64p*hB"batch_normalization_46/moving_meanj
+locationspleeter5.binj
+offset	157224660j
+length64p*lB&batch_normalization_46/moving_variancej
+locationspleeter5.binj
+offset	157224724j
+length64p*h Bconv2d_transpose_23/kernelj
+locationspleeter5.binj
+offset	157224788j
+length3200p*]Bconv2d_transpose_23/biasj
+locationspleeter5.binj
+offset	157227988j
+length4p*aBbatch_normalization_47/gammaj
+locationspleeter5.binj
+offset	157227992j
+length4p*`Bbatch_normalization_47/betaj
+locationspleeter5.binj
+offset	157227996j
+length4p*gB"batch_normalization_47/moving_meanj
+locationspleeter5.binj
+offset	157228000j
+length4p*kB&batch_normalization_47/moving_variancej
+locationspleeter5.binj
+offset	157228004j
+length4p*]Bconv2d_27/kernelj
+locationspleeter5.binj
+offset	157228008j
+length128p*SBconv2d_27/biasj
+locationspleeter5.binj
+offset	157228136j
+length8p*^Bconv2d_28/kernelj
+locationspleeter5.binj
+offset	157228144j
+length3200p*TBconv2d_28/biasj
+locationspleeter5.binj
+offset	157231344j
+length64p*bBbatch_normalization_48/gammaj
+locationspleeter5.binj
+offset	157231408j
+length64p*aBbatch_normalization_48/betaj
+locationspleeter5.binj
+offset	157231472j
+length64p*hB"batch_normalization_48/moving_meanj
+locationspleeter5.binj
+offset	157231536j
+length64p*lB&batch_normalization_48/moving_variancej
+locationspleeter5.binj
+offset	157231600j
+length64p*_ Bconv2d_29/kernelj
+locationspleeter5.binj
+offset	157231664j
+length51200p*U Bconv2d_29/biasj
+locationspleeter5.binj
+offset	157282864j
+length128p*c Bbatch_normalization_49/gammaj
+locationspleeter5.binj
+offset	157282992j
+length128p*b Bbatch_normalization_49/betaj
+locationspleeter5.binj
+offset	157283120j
+length128p*i B"batch_normalization_49/moving_meanj
+locationspleeter5.binj
+offset	157283248j
+length128p*m B&batch_normalization_49/moving_variancej
+locationspleeter5.binj
+offset	157283376j
+length128p*`@ Bconv2d_30/kernelj
+locationspleeter5.binj
+offset	157283504j
+length204800p*U@Bconv2d_30/biasj
+locationspleeter5.binj
+offset	157488304j
+length256p*c@Bbatch_normalization_50/gammaj
+locationspleeter5.binj
+offset	157488560j
+length256p*b@Bbatch_normalization_50/betaj
+locationspleeter5.binj
+offset	157488816j
+length256p*i@B"batch_normalization_50/moving_meanj
+locationspleeter5.binj
+offset	157489072j
+length256p*m@B&batch_normalization_50/moving_variancej
+locationspleeter5.binj
+offset	157489328j
+length256p*a€@Bconv2d_31/kernelj
+locationspleeter5.binj
+offset	157489584j
+length819200p*V€Bconv2d_31/biasj
+locationspleeter5.binj
+offset	158308784j
+length512p*d€Bbatch_normalization_51/gammaj
+locationspleeter5.binj
+offset	158309296j
+length512p*c€Bbatch_normalization_51/betaj
+locationspleeter5.binj
+offset	158309808j
+length512p*j€B"batch_normalization_51/moving_meanj
+locationspleeter5.binj
+offset	158310320j
+length512p*n€B&batch_normalization_51/moving_variancej
+locationspleeter5.binj
+offset	158310832j
+length512p*c€€Bconv2d_32/kernelj
+locationspleeter5.binj
+offset	158311344j
+length3276800p*W€Bconv2d_32/biasj
+locationspleeter5.binj
+offset	161588144j
+length1024p*e€Bbatch_normalization_52/gammaj
+locationspleeter5.binj
+offset	161589168j
+length1024p*d€Bbatch_normalization_52/betaj
+locationspleeter5.binj
+offset	161590192j
+length1024p*k€B"batch_normalization_52/moving_meanj
+locationspleeter5.binj
+offset	161591216j
+length1024p*o€B&batch_normalization_52/moving_variancej
+locationspleeter5.binj
+offset	161592240j
+length1024p*d€€Bconv2d_33/kernelj
+locationspleeter5.binj
+offset	161593264j
+length13107200p*W€Bconv2d_33/biasj
+locationspleeter5.binj
+offset	174700464j
+length2048p*n€€Bconv2d_transpose_24/kernelj
+locationspleeter5.binj
+offset	174710704j
+length13107200p*a€Bconv2d_transpose_24/biasj
+locationspleeter5.binj
+offset	187817904j
+length1024p*e€Bbatch_normalization_54/gammaj
+locationspleeter5.binj
+offset	187818928j
+length1024p*d€Bbatch_normalization_54/betaj
+locationspleeter5.binj
+offset	187819952j
+length1024p*k€B"batch_normalization_54/moving_meanj
+locationspleeter5.binj
+offset	187820976j
+length1024p*o€B&batch_normalization_54/moving_variancej
+locationspleeter5.binj
+offset	187822000j
+length1024p*m€€Bconv2d_transpose_25/kernelj
+locationspleeter5.binj
+offset	187823024j
+length6553600p*`€Bconv2d_transpose_25/biasj
+locationspleeter5.binj
+offset	194376624j
+length512p*d€Bbatch_normalization_55/gammaj
+locationspleeter5.binj
+offset	194377136j
+length512p*c€Bbatch_normalization_55/betaj
+locationspleeter5.binj
+offset	194377648j
+length512p*j€B"batch_normalization_55/moving_meanj
+locationspleeter5.binj
+offset	194378160j
+length512p*n€B&batch_normalization_55/moving_variancej
+locationspleeter5.binj
+offset	194378672j
+length512p*l€@Bconv2d_transpose_26/kernelj
+locationspleeter5.binj
+offset	194379184j
+length1638400p*_@Bconv2d_transpose_26/biasj
+locationspleeter5.binj
+offset	196017584j
+length256p*c@Bbatch_normalization_56/gammaj
+locationspleeter5.binj
+offset	196017840j
+length256p*b@Bbatch_normalization_56/betaj
+locationspleeter5.binj
+offset	196018096j
+length256p*i@B"batch_normalization_56/moving_meanj
+locationspleeter5.binj
+offset	196018352j
+length256p*m@B&batch_normalization_56/moving_variancej
+locationspleeter5.binj
+offset	196018608j
+length256p*k€ Bconv2d_transpose_27/kernelj
+locationspleeter5.binj
+offset	196018864j
+length409600p*_ Bconv2d_transpose_27/biasj
+locationspleeter5.binj
+offset	196428464j
+length128p*c Bbatch_normalization_57/gammaj
+locationspleeter5.binj
+offset	196428592j
+length128p*b Bbatch_normalization_57/betaj
+locationspleeter5.binj
+offset	196428720j
+length128p*i B"batch_normalization_57/moving_meanj
+locationspleeter5.binj
+offset	196428848j
+length128p*m B&batch_normalization_57/moving_variancej
+locationspleeter5.binj
+offset	196428976j
+length128p*j@Bconv2d_transpose_28/kernelj
+locationspleeter5.binj
+offset	196429104j
+length102400p*^Bconv2d_transpose_28/biasj
+locationspleeter5.binj
+offset	196531504j
+length64p*bBbatch_normalization_58/gammaj
+locationspleeter5.binj
+offset	196531568j
+length64p*aBbatch_normalization_58/betaj
+locationspleeter5.binj
+offset	196531632j
+length64p*hB"batch_normalization_58/moving_meanj
+locationspleeter5.binj
+offset	196531696j
+length64p*lB&batch_normalization_58/moving_variancej
+locationspleeter5.binj
+offset	196531760j
+length64p*h Bconv2d_transpose_29/kernelj
+locationspleeter5.binj
+offset	196531824j
+length3200p*]Bconv2d_transpose_29/biasj
+locationspleeter5.binj
+offset	196535024j
+length4p*aBbatch_normalization_59/gammaj
+locationspleeter5.binj
+offset	196535028j
+length4p*`Bbatch_normalization_59/betaj
+locationspleeter5.binj
+offset	196535032j
+length4p*gB"batch_normalization_59/moving_meanj
+locationspleeter5.binj
+offset	196535036j
+length4p*kB&batch_normalization_59/moving_variancej
+locationspleeter5.binj
+offset	196535040j
+length4p*]Bconv2d_34/kernelj
+locationspleeter5.binj
+offset	196535044j
+length128p*SBconv2d_34/biasj
+locationspleeter5.binj
+offset	196535172j
+length8pZ(
+mix!
+
+chunks
+
+€
+binsb.
+masks%
+#
+chunks
+
+
+€
+binsB
+ 

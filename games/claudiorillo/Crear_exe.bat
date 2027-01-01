@@ -1,0 +1,14 @@
+@echo off
+rem Crea dist\Claudiorillo.exe para amigos que no tienen Python / Builds an .exe for friends without Python
+setlocal
+cd /d "%~dp0"
+set "ENV=%USERPROFILE%\.claudiorillo\venv"
+set "OUT=%USERPROFILE%\.claudiorillo\build"
+if not exist "%ENV%\ready.txt" (
+  echo Abre antes Jugar.bat una vez / Run Jugar.bat once first
+  pause
+  exit /b 1
+)
+"%ENV%\Scripts\python.exe" -m pip install --disable-pip-version-check pyinstaller
+"%ENV%\Scripts\python.exe" -m PyInstaller --noconfirm --onefile --windowed --name Claudiorillo --paths "%~dp0..\.." --add-data "%~dp0claudiorillo\fonts;claudiorillo/fonts" --workpath "%OUT%" --specpath "%OUT%" --distpath "%~dp0dist" main.py
+pause

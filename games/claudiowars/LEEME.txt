@@ -1,0 +1,40 @@
+CLAUDIOWARS · PROTOTIPO 0.3
+
+EMPEZAR
+Ábrelo desde Claudio Party, o haz doble clic en Jugar.cmd. No hay que instalar nada: Godot, el motor, está en la
+subcarpeta "godot" y el juego en la subcarpeta "juego".
+Usa auriculares: la dirección del sonido no funciona con altavoces.
+
+JUGAR DOS
+Igual que en los demás juegos de Claudio Party.
+1. Uno pulsa "Crear partida para 2". Si Windows pregunta, permite el acceso.
+2. Arriba aparece su dirección, una para internet y otra para la misma red. Con Esc se copia.
+3. El otro la escribe y pulsa "Entrar". Si está en la misma red, la partida ya sale en la lista.
+Por internet hace falta que el router deje pasar. El juego se lo pide solo. Si el router no
+sabe hacerlo, abre en él a mano el puerto 47800, TCP y UDP. Es el mismo para todos los juegos.
+
+SERVIDOR APARTE (opcional)
+Abre una terminal en esta carpeta y escribe:
+godot\Godot_v4.8-stable_win64_console.exe --headless --path juego -- --server
+Añade --duelo, --sin-campanero o --port=47800 si hace falta. Usa el puerto 47800, UDP y TCP.
+
+CONTROLES
+WASD moverse · Ratón mirar · Clic derecho apuntar · Clic izquierdo disparar
+Mayús correr · Ctrl o C agacharse · Q/E inclinarse · F puertas y coger · R recargar
+H curarte con una venda · T mirar el cargador · B automático o tiro a tiro · Esc pausa
+
+MAPA Y SUMINISTROS
+Sal a la calle: hay bosque al norte y al oeste (con una cabaña) y campo al sur (con una granja).
+En todas las casas puede haber cargadores y vendas. Empiezas con 2 cargadores y 1 venda.
+Agachado entre arbustos o trigo no te ven, pero las hojas crujen al pasar.
+
+COBERTURAS
+Agáchate tras un muro bajo: no te ven y no ves. Mantén clic derecho para asomarte.
+Disparar agachado sin apuntar es disparo a ciegas.
+
+PERFIL Y ELO
+Si has entrado con un perfil en Claudio Party, la partida se guarda en él. Una partida va desde
+que entra el otro hasta que uno de los dos se va. En un duelo gana quien ha abatido más veces
+al otro, y mueve el ELO entero a partir de 5 bajas entre los dos.
+
+Hecho con Godot Engine (licencia MIT, godotengine.org/license).

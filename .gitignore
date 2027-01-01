@@ -1,0 +1,27 @@
+# Songs have owners: they never go to GitHub
+*.mp3
+*.wav
+*.flac
+*.m4a
+*.ogg
+!/games/claudiosurf/beatit/data/voices/*.ogg
+
+# Who played with whom, for balancing
+/history/
+
+# The engine of ClaudioWars is too large for GitHub. See NOTES.md
+/games/claudiowars/godot/
+.godot/
+
+# Made by the games or by the tools
+*.exe
+!/package/ClaudioParty.exe
+!/package/games/*.exe
+!/games/claudiosurf/package/ClaudioSurf.exe
+/dist/
+build/
+dist/
+*.part
+*.spec
+__pycache__/
+*.pyc

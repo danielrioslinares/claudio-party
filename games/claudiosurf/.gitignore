@@ -1,0 +1,25 @@
+# Songs have owners: they never go to GitHub
+/songs/
+*.mp3
+*.wav
+*.flac
+*.m4a
+*.ogg
+!/beatit/data/voices/*.ogg
+
+# Made by the game or by the tools
+/dist/
+/models/
+/online/
+/settings.json
+/scores.json
+/last error.txt
+__pycache__/
+*.pyc
+
+# The names of the people who play
+/history/
+/history.jsonl
+
+# Private notes
+/TODO.txt

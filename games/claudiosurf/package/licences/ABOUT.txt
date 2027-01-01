@@ -1,0 +1,29 @@
+What ClaudioSurf is built on, and where to find each licence
+
+In this folder
+  SDL 3.4.22                  zlib licence               SDL.txt
+  Spleeter (Deezer)           MIT                        Spleeter.txt
+  Basic Pitch (Spotify)       Apache 2.0                 Basic Pitch.txt, Basic Pitch NOTICE.txt
+  Python 3.12.16              PSF licence                Python.txt
+  OpenSSL                     Apache 2.0                 OpenSSL.txt
+  libffi                      MIT                        libffi.txt
+  bzip2                       bzip2 licence              bzip2.txt
+  XZ (liblzma)                0BSD                       XZ.txt
+  zlib                        zlib licence               zlib.txt
+  Expat                       MIT                        Expat.txt
+  miniz (in the .exe)         MIT                        miniz.txt
+  Microsoft C++ runtime       Microsoft                  Microsoft runtime.txt
+
+In python\Lib\site-packages
+  NumPy                       BSD                        numpy-*.dist-info
+  ONNX Runtime                MIT                        onnxruntime\LICENSE, ThirdPartyNotices.txt
+  python-soundfile            BSD                        soundfile-*.dist-info
+  libsndfile and its codecs   LGPL 2.1 and others        _soundfile_data\COPYING
+  cffi, pycparser             MIT, BSD                   cffi-*.dist-info, pycparser-*.dist-info
+
+Spleeter's weights are not in this package. The game downloads them from Deezer's own
+release. Basic Pitch's network is common\data\basic_pitch.onnx, unchanged. The file
+beatit\data\spleeter5.onnx describes the same network as Spleeter's 5 stems model.
+
+The deep voice in beatit\data\voices was made with Kokoro 82M (Apache 2.0, voice bm_lewis).
+The model itself is not in this package.

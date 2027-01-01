@@ -1,0 +1,12 @@
+# Claudiorillo: notes
+
+Read `NOTES.md` two folders up first. Written on 29 December 2026 from reading the code, not from the chat where the game was made. Correct it where it is wrong.
+
+- Drawing game in Spanish and English, with the modes "Draw and guess" and "Broken sentence", and a paint studio. Proposal: https://claude.ai/artifact/FS41XdZa4ESqDuNK5oWQyw
+- Version 0.3 (1 January 2027): Daniel's 0.2 (the text appears with the voice, votes from 1 to 5, stamps, mouse buttons for selections, protocol 2), with the search in the network, the router and saving from `common/`.
+- Version 0.4 (1 January 2027, protocol 3): the common port and addresses, profiles with picture and ELO next to the names, matches are kept in the profile (`room.py`, `_match`).
+- The launcher starts it with the shared Python. `Jugar.bat` starts it alone. The first start makes an environment in `%USERPROFILE%\.claudiorillo\venv`. Settings and statistics are in `%LOCALAPPDATA%\Claudiorillo`.
+- `app.py` is the window, `ui.py` the widgets, `studio.py` and `engine.py` the painting, `room.py` the rules on the host, `net.py` the network, `store.py` what is saved, `words.py` the word list, `i18n.py` the texts.
+- Network: the host runs the server. One JSON message per line over TCP, rooms on the LAN are found by UDP, the router is asked by UPnP (`common/net.py`, miniupnpc is gone). Not encrypted.
+- `python -m claudiorillo.net` is a server without a window.
+- `python test_claudiorillo.py` plays whole games: the rules, two computers, and every page of the window. With `CLAUDIORILLO_PICTURES=folder` it saves pictures.

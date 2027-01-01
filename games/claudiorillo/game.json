@@ -1,0 +1,11 @@
+{
+  "name": "Claudiorillo",
+  "about": "Draw and guess, or pass a sentence around until nobody knows what it was.",
+  "players": "2 to 10, on the same network or online",
+  "online": true,
+  "order": 4,
+  "colour": [47, 158, 98],
+  "picture": "party.jpg",
+  "focus": 0.37,
+  "start": {"python": ["-m", "claudiorillo"]}
+}

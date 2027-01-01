@@ -1,0 +1,19 @@
+What Claudio Party is built on, and where to find each licence
+
+In this folder
+  Godot 4.8 (ClaudioWars)     MIT, parts see file        Godot.txt
+                              (downloaded from its makers the first time)
+  pygame-ce 2.5.9             LGPL 2.1                   LGPL.txt
+  Fonts Fredoka, Nunito and Gochi Hand are under the SIL Open Font Licence. It is next to them,
+  in launcher, and in the folders of Claudiorillo and Cluno.
+  Claudio Hero downloads uv (MIT or Apache 2.0), Python, PyTorch (BSD) and demucs-infer (MIT)
+  from their makers when it starts for the first time.
+  SDL 3, Spleeter, Basic Pitch, Python, OpenSSL, libffi, bzip2, XZ, zlib, Expat, miniz and the
+  Microsoft C++ runtime       see the list in            ClaudioSurf.txt
+
+In python\Lib\site-packages
+  PySDL2, pysdl2-dll, NumPy, ONNX Runtime, python-soundfile, cffi: each in its own dist-info
+  folder, and in onnxruntime and _soundfile_data
+
+pygame-ce is unchanged and a separate library: whoever wants to can put another version of it into
+python\Lib\site-packages\pygame. Its source is at https://github.com/pygame-community/pygame-ce

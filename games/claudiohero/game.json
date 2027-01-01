@@ -1,0 +1,10 @@
+{
+  "name": "Claudio Hero",
+  "about": "Turns any song into a guitar tab, and helps you learn it at your own speed.",
+  "players": "You and your guitar",
+  "order": 2,
+  "colour": [255, 138, 61],
+  "picture": "party.jpg",
+  "focus": 0.42,
+  "start": {"own": "Claudio Hero.pyw"}
+}

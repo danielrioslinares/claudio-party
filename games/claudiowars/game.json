@@ -1,0 +1,11 @@
+{
+  "name": "ClaudioWars",
+  "about": "Night, a torch and your ears. You only see what you look at, and you hear the rest.",
+  "players": "1 or 2, on the same network or online",
+  "online": true,
+  "order": 3,
+  "colour": [196, 120, 52],
+  "picture": "party.jpg",
+  "focus": 0.36,
+  "start": {"godot": "juego"}
+}

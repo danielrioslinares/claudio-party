@@ -1,0 +1,11 @@
+{
+  "name": "Cluno",
+  "about": "The card game where cheating is allowed, as long as nobody sees it.",
+  "players": "2 to 32, on the same network or online",
+  "online": true,
+  "order": 5,
+  "colour": [232, 84, 150],
+  "picture": "party.jpg",
+  "focus": 0.5,
+  "start": {"python": ["play.py"]}
+}
