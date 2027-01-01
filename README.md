@@ -12,7 +12,7 @@ Five games in one window. Sign in with a name and a picture, choose a game, play
 
 ## Play
 
-Download the newest `ClaudioParty-….exe` under **Releases** and double-click it, on any Windows PC. Nothing is installed. Windows may warn that it does not know the program, because it is not signed. The .zip files next to it are not needed: the launcher downloads each game by itself the first time you play it.
+Download the newest `ClaudioParty-….exe` under **Releases** and double-click it, on any Windows PC. Nothing is installed. Windows may warn that it does not know the program, because it is not signed. The .zip files next to it are not needed: the launcher downloads each game by itself the first time you play it. When there is a newer version, it says so and opens this page for you.
 
 | Game | Downloads the first time |
 | --- | --- |

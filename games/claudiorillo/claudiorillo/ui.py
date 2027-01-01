@@ -46,13 +46,34 @@ def on(c):
     return INK if c[0] * .3 + c[1] * .59 + c[2] * .11 > 150 else PAPER
 
 
+def _jump(v, at, step):
+    """Where Ctrl with an arrow goes: the start of this or the last word, or of the next one."""
+    if step < 0:
+        while at and v[at - 1] == " ":
+            at -= 1
+        while at and v[at - 1] != " ":
+            at -= 1
+    else:
+        at = _word_end(v, at)
+        while at < len(v) and v[at] == " ":
+            at += 1
+    return at
+
+
+def _word_end(v, at):
+    while at < len(v) and v[at] != " ":
+        at += 1
+    return at
+
+
 class UI:
     def __init__(self, scr):
         self.focus = self.active = self.enter = None
         self.m = (0, 0)
         self.down = self.up = self.held = self.rdown = self.twice = False
         self.wheel, self.keys, self.typed, self.events = 0, [], "", []
-        self.hot = False
+        self.hot = self.beam = False
+        self.edit = None         # the field in use: where the cursor is, and where the selection began
         self.tip = None
         self.block = None        # area covered by a pop-up: widgets under it ignore the mouse
         self.resize(scr)
@@ -79,7 +100,7 @@ class UI:
 
     def begin(self, events):
         self.events = events
-        self.down = self.up = self.rdown = self.hot = False
+        self.down = self.up = self.rdown = self.hot = self.beam = False
         self.wheel, self.keys, self.typed, self.enter, self.tip = 0, [], "", None, None
         self.m = self.v(pg.mouse.get_pos())
         for e in events:
@@ -114,7 +135,7 @@ class UI:
             x = min(x, W - w - 6)
             self.box(x, y, w, 26, INK, 7)
             self.text(t, x + 9, y + 13, 13, PAPER)
-        cur = pg.SYSTEM_CURSOR_HAND if self.hot else pg.SYSTEM_CURSOR_ARROW
+        cur = pg.SYSTEM_CURSOR_IBEAM if self.beam else pg.SYSTEM_CURSOR_HAND if self.hot else pg.SYSTEM_CURSOR_ARROW
         if getattr(self, "_cur", None) != cur:
             self._cur = cur
             try:
@@ -238,29 +259,109 @@ class UI:
         if self.click(x, y, w, h):
             self.focus, self.clicked_field = i, True
         f = self.focus == i
+        inner = w - 26
+        wide = lambda k: self.width("•" * k if secret else v[:k], size) if k else 0
         if f:
-            add = self.typed
-            for e in self.keys:
-                if e.key == pg.K_BACKSPACE:
-                    v = "" if e.mod & pg.KMOD_CTRL else v[:-1]
-                elif e.key in (pg.K_RETURN, pg.K_KP_ENTER):
-                    self.enter = i
-                elif e.key == pg.K_v and e.mod & (pg.KMOD_CTRL | pg.KMOD_META):
-                    try:
-                        add += " ".join(pg.scrap.get_text().split())
-                    except pg.error:
-                        pass
-            if digits:
-                add = "".join(c for c in add if c.isdigit())
-            v = (v + add)[:n]
+            d = self.edit
+            if d is None or d["i"] != i or d["v"] != v:          # another field, or its text was changed from outside
+                d = self.edit = dict(i=i, v=v, at=len(v), mark=len(v), off=0, last=pg.time.get_ticks(), click=(0, -9), drag=False)
+            old = d["at"], v
+            v = self._type(d, v, n, secret, digits)
+            if self.over(x, y, w, h):
+                self.beam = True
+            if self.clicked_field and self.down or d["drag"]:
+                X = self.m[0] - x - 12 + d["off"]
+                at = min(range(len(v) + 1), key=lambda k: abs(wide(k) - X))
+                now = pg.time.get_ticks()
+                if not self.down:
+                    d["at"] = at
+                elif d["click"][1] == at and 0 < now - d["click"][0] < 400:       # twice: the whole word
+                    d["mark"], d["at"], d["drag"] = (0 if secret else _jump(v, min(at + 1, len(v)), -1)), (len(v) if secret else _word_end(v, at)), False
+                else:
+                    d["at"], d["drag"] = at, True
+                    if not pg.key.get_mods() & pg.KMOD_SHIFT:
+                        d["mark"] = at
+                    d["click"] = (now, at)
+                d["drag"] = d["drag"] and self.held
+            if old != (d["at"], v):
+                d["last"] = pg.time.get_ticks()
+            d["v"] = v
+            c = wide(d["at"])
+            d["off"] = max(0, min(max(c - inner, min(d["off"], c)), wide(len(v)) - inner))
+        elif self.edit and self.edit["i"] == i:
+            self.edit = None
         self.box(x, y, w, h, PAPER, 8)
         self.box(x, y, w, h, BLU if f else LINE, 8, 2)
-        shown = "•" * len(v) if secret else v
-        while self.width(shown, size) > w - 26:
-            shown = shown[1:]
-        tw = self.text(shown or ph, x + 12, y + h / 2, size, INK if v else (128, 137, 140))
-        if f and pg.time.get_ticks() % 1000 < 550:
-            self.box(x + 13 + (tw if shown else 0), y + h * .22, 2, h * .56, INK, 0)
+        off = self.edit["off"] if f else 0
+        clip = self.scr.get_clip()
+        self.scr.set_clip(self.rect(x + 10, y + 2, w - 20, h - 4).clip(clip))
+        if f and self.edit["at"] != self.edit["mark"]:
+            a, b = (wide(k) for k in sorted((self.edit["at"], self.edit["mark"])))
+            self.box(x + 12 - off + a, y + h * .18, b - a, h * .64, (178, 208, 250), 0)
+        self.text(("•" * len(v) if secret else v) or ph, x + 12 - off, y + h / 2, size, INK if v else (128, 137, 140))
+        if f and (pg.time.get_ticks() - self.edit["last"]) % 1000 < 550:
+            self.box(x + 12 - off + wide(self.edit["at"]), y + h * .22, 2, h * .56, INK, 0)
+        self.scr.set_clip(clip)
+        return v
+
+    def _type(self, d, v, n, secret, digits):
+        """Keys and letters for the field in use, in the order they came. Returns the new text."""
+        def put(s):
+            nonlocal v
+            a, b = sorted((d["at"], d["mark"]))
+            if digits:
+                s = "".join(c for c in s if c.isdigit())
+            s = s[:max(0, n - len(v) + b - a)]
+            v = v[:a] + s + v[b:]
+            d["at"] = d["mark"] = a + len(s)
+
+        def copy():
+            a, b = sorted((d["at"], d["mark"]))
+            if a == b or secret:
+                return False
+            try:
+                pg.scrap.put_text(v[a:b])
+                return True
+            except pg.error:
+                return False
+        for e in self.events:
+            if e.type == pg.TEXTINPUT:
+                put(e.text)
+            if e.type != pg.KEYDOWN:
+                continue
+            ctrl = e.mod & (pg.KMOD_CTRL | pg.KMOD_META) and not e.mod & pg.KMOD_ALT       # AltGr arrives as Ctrl and Alt
+            shift = e.mod & pg.KMOD_SHIFT
+            step = {pg.K_LEFT: -1, pg.K_BACKSPACE: -1, pg.K_RIGHT: 1, pg.K_DELETE: 1}.get(e.key)
+            if e.key in (pg.K_RETURN, pg.K_KP_ENTER):
+                self.enter = d["i"]
+            elif step and (not e.key == pg.K_DELETE or not shift):
+                to = (0 if step < 0 else len(v)) if ctrl and secret else _jump(v, d["at"], step) if ctrl else min(len(v), max(0, d["at"] + step))
+                if e.key in (pg.K_BACKSPACE, pg.K_DELETE):
+                    if d["at"] == d["mark"]:
+                        d["mark"] = to
+                    put("")
+                elif shift:
+                    d["at"] = to
+                elif d["at"] != d["mark"] and not ctrl:
+                    d["at"] = d["mark"] = (min if step < 0 else max)(d["at"], d["mark"])
+                else:
+                    d["at"] = d["mark"] = to
+            elif e.key in (pg.K_HOME, pg.K_UP, pg.K_END, pg.K_DOWN):
+                d["at"] = 0 if e.key in (pg.K_HOME, pg.K_UP) else len(v)
+                if not shift:
+                    d["mark"] = d["at"]
+            elif ctrl and e.key == pg.K_a:
+                d["mark"], d["at"] = 0, len(v)
+            elif ctrl and e.key == pg.K_c:
+                copy()
+            elif ctrl and e.key == pg.K_x:
+                if copy():
+                    put("")
+            elif ctrl and e.key == pg.K_v:
+                try:
+                    put(" ".join((pg.scrap.get_text() or "").split()))
+                except pg.error:
+                    pass
         return v
 
     def lang(self, x, y, cur):

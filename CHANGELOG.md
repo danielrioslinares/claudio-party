@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3
+
+- When it opens, the .exe looks on GitHub for a newer version. If there is one, it asks whether to open the download page.
+- Claudiorillo: text fields work like in any other program. In Broken sentence you say who wrote the sentence before you draw, and the drawing comes as soon as the voice has finished. There are 15 seconds to vote.
+- Everybody needs the new version to play Claudiorillo together.
+
 ## 0.2
 
 - Talk to each other while you play, in ClaudioSurf, ClaudioWars, Claudiorillo and Cluno. The microphone is open as soon as somebody else is in the game, and only words are sent, not silence. F4 turns your microphone off and on, F5 the voices of the others.

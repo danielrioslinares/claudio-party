@@ -11,7 +11,7 @@ import pygame as pg
 
 from common import profile, start
 from common.files import read_json, write_json
-from . import door, photo, stats
+from . import door, news, photo, stats
 from .games import Hours
 from .page import BAND, INK, PAPER, bright, font, mix, words
 
@@ -45,7 +45,7 @@ class Window:
         self.running, self.full, self.away, self.fresh, self.pressed, self.known = True, False, False, True, "", None
         self.mouse, self.over, self.stick, self.pads = (-1, -1), None, 0, {}
         self.clock, self.hours, self.page, self.behind, self.pictures = pg.time.Clock(), Hours(), None, None, {}
-        self.profile = profile.current()
+        self.profile, self.news = profile.current(), news.News()
         self.fit()
         if not self.profile:
             self.open(door.Who(self) if profile.everybody() else door.Edit(self))
@@ -439,6 +439,9 @@ class Window:
             self.handle(e)
         self.follow()
         self.hours.look(self.games)
+        if self.news and self.news.newer and not self.page and not self.away and not any(g.state for g in self.games):
+            self.open(news.Newer(self, self.news))               # once, and never on top of something else
+            self.news = None
         self.fresh |= bool(self.page and self.page.tick(seconds))
         for n in range(len(self.room)):
             goal = float(n == self.at)

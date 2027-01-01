@@ -6,13 +6,15 @@ from .words import SENTENCES, near, norm, three
 
 MODES = ("guess", "broken")
 TIMES = {"choose": 15, "draw": 80, "turn_end": 7, "write": 60, "draw2": 120, "describe": 45}
-STEPS = [0, 5, 5, 0, 25]        # seconds: sentence, drawing, author, description, vote (0 = as long as the voice needs)
+STEPS = [0, 5, 5, 0, 15]        # seconds: sentence, drawing, author, description, vote (0 = until everybody has heard the voice)
 REPLAY = 2                      # seconds a drawing takes to appear, however many strokes it has
 
 
 def speech(text):
-    """Seconds to read a sentence aloud, with a little margin."""
-    return 3 + len(text) / 12
+    """The longest wait for a sentence, in seconds. It normally ends before: when every computer says that its voice has finished."""
+    return 6 + len(text) / 10
+
+
 MIN_PLAYERS = {"guess": 2, "broken": 3}
 MAX_OPS = 3000
 
@@ -45,6 +47,7 @@ class Room:
         self.players, self.next_id = [], 1
         self.phase, self.deadline = "lobby", None
         self.order, self.turn, self.word, self.stories = [], 0, None, []
+        self.heard = set()           # who has heard the sentence that is being read
 
     # ------------------------------------------------------------ people
     @property
@@ -244,7 +247,7 @@ class Room:
     def _artist_ops(self, p):
         if self.phase == "draw" and p is self.drawer:
             return self.ops
-        if self.phase == "draw2" and self._story(p):
+        if self.phase == "draw2" and self._story(p) and self._story(p).guess:       # first say who wrote it
             return self._story(p).ops
         return None
 
@@ -366,7 +369,7 @@ class Room:
         if not s:
             return
         if m.get("v", True):
-            if (self.phase == "write" and not s.text) or (self.phase == "describe" and not s.desc):
+            if (self.phase == "write" and not s.text) or (self.phase == "describe" and not s.desc) or (self.phase == "draw2" and not s.guess):
                 return
             self.done.add(p.id)
         else:
@@ -392,6 +395,19 @@ class Room:
         elif self.phase in ("write", "draw2", "describe"):
             if self.online and all(self._is_done(q) for q in self.online):
                 self.deadline = min(self.deadline, now + .3)
+        elif self.phase == "reveal" and self.online:
+            s = self.stories[self.si]
+            if self.step in (0, 3):
+                if all(q.id in self.heard for q in self.online):
+                    self.deadline = min(self.deadline, now + .15)
+            elif self.step == 4 and s.mark is None and all(q.id in s.votes for q in self._voters(s)):
+                self.deadline = min(self.deadline, now + 4)
+
+    def _on_heard(self, p, m):
+        """The voice of this computer has finished. The next step comes when that is so for everybody."""
+        if self.phase == "reveal" and self.step in (0, 3) and m.get("s") == [self.round, self.si + 1, self.step]:
+            self.heard.add(p.id)
+            self._maybe_done()
 
     def _advance(self):
         self.done = set()
@@ -419,7 +435,7 @@ class Room:
     def _open_story(self, extra=0):
         """Read the sentence. The drawing travels now, so it is ready when its moment comes."""
         s = self.stories[self.si]
-        self.step = 0
+        self.step, self.heard = 0, set()
         self.go("reveal", speech(s.text) + extra)
         self.all({"k": "ops", "ops": s.ops, "final": True, "replay": REPLAY})
 
@@ -438,12 +454,11 @@ class Room:
             (s.stars.add if m["star"] else s.stars.discard)(p.id)
         if type(m.get("v")) is int and 1 <= m["v"] <= 5 and p in self._voters(s):
             s.votes[p.id] = m["v"]
-            if len(s.votes) >= len(self._voters(s)):
-                self.deadline = min(self.deadline, self.clock() + 4)
+            self._maybe_done()
         self.push_state()
 
     def _on_next(self, p, m):
-        if p is self.host and self.phase == "reveal":
+        if p is self.host and self.phase == "reveal" and not (self.step == 4 and self.stories[self.si].mark is None):    # nobody skips the vote
             self.deadline = self.clock()
 
     def _next_step(self):
@@ -454,6 +469,7 @@ class Room:
             self.push_state()
             return
         self.step += 1
+        self.heard = set()
         if self.step > 4:
             self.si += 1
             if self.si >= len(self.stories):

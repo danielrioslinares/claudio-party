@@ -3,6 +3,7 @@ makes a profile with a picture, changes it, joins a friend by address, hosts, an
 
     python tests/check_launcher.py            (needs pygame-ce)
 """
+import http.server
 import json
 import os
 import pathlib
@@ -11,6 +12,7 @@ import sys
 import tempfile
 import threading
 import time
+import webbrowser
 
 sys.dont_write_bytecode = True
 os.environ["SDL_VIDEODRIVER"] = "dummy"
@@ -18,7 +20,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import pygame as pg
 from common import fetch, net, profile, start
-from launcher import door, games, photo, stats, window
+from launcher import door, games, news, photo, stats, window
 
 real = games.find()
 assert [g.name for g in real] == ["ClaudioSurf", "Claudio Hero", "ClaudioWars", "Claudiorillo", "Cluno"], [g.name for g in real]
@@ -313,6 +315,65 @@ for size in ((1920, 1080), (700, 500), (2560, 1000), (600, 900)):
             key(pg.K_TAB)
 w.open(None)
 w.choose(0)
+
+# ------------------------------------------------------------ a newer version
+class GitHub(http.server.BaseHTTPRequestHandler):
+    """Answers like the real one: the newest release is the address that it leads to."""
+    tag = "v0.10"
+
+    def do_HEAD(self):
+        new = self.path.endswith("/releases/latest")
+        self.send_response(302 if new and self.tag else 200 if self.tag else 404)
+        if new and self.tag:
+            self.send_header("Location", "/me/party/releases/tag/" + self.tag)
+        self.end_headers()
+
+    def log_message(self, *_):
+        pass
+
+
+web = http.server.ThreadingHTTPServer(("127.0.0.1", 0), GitHub)
+threading.Thread(target=web.serve_forever, daemon=True).start()
+there, opened = "http://127.0.0.1:{}/me/party/releases".format(web.server_port), []
+webbrowser.open = opened.append
+
+
+def ask(tag, version, address=there + "/download/v0.9/"):
+    GitHub.tag = tag
+    n = news.News("", version)
+    assert n.page is None, "started from the folder: nobody is asked"
+    n = news.News(address, version)
+    while any(t is not threading.main_thread() and getattr(t, "_target", None) and t._target.__name__ == "_ask" for t in threading.enumerate()):
+        time.sleep(0.01)
+    return n
+
+
+for tag, version, want in (("v0.10", "0.9", "0.10"), ("v0.9", "0.9", None), ("v0.8", "0.9", None), ("v1.0", "1", None), ("v1", "0.9", "1"), ("0.9.1", "0.9", "0.9.1"), ("beta", "0.9", None), (None, "0.9", None)):
+    assert ask(tag, version).newer == want, (tag, version)
+assert ask("v1", "0.9", "http://127.0.0.1:1/me/party/releases/download/v0.9/").newer is None, "no internet: no word"
+w.open(door.Join(w))
+w.news = ask("v0.10", "0.9")
+w.frame([], 1 / 60)
+assert isinstance(w.page, door.Join), "not on top of another page"
+w.open(None)
+w.frame([], 1 / 60)
+assert isinstance(w.page, news.Newer)
+key(pg.K_RETURN)
+assert isinstance(w.page, news.Newer) and not opened and not good.state, "Enter for a game does not open the browser by accident"
+press("Not now")
+w.frame([], 1 / 60)
+assert w.page is None and not opened, "asked once"
+w.news = ask("v0.10", "0.9")
+good.play()
+w.frame([], 1 / 60)
+assert w.page is None, "not while a game runs"
+run(lambda: not good.state)
+run(lambda: isinstance(w.page, news.Newer))
+press("Open download page")
+assert w.page is None and opened == [there + "/latest"]
+web.shutdown()
+print("newer versions: it asks once, at the right moment, and opens the page of the newest release")
+
 many = len(me.sessions())
 games.Hours.EVERY = 0.1
 w.play()

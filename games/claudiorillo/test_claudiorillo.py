@@ -18,7 +18,7 @@ os.environ["CLAUDIORILLO_DATA"] = HOME.name
 os.environ["CLAUDIO_PROFILES"], os.environ["CLAUDIO_HISTORY"] = HOME.name + "/profiles", HOME.name + "/history"
 
 import pygame as pg
-from claudiorillo import app, net, room
+from claudiorillo import app, net, room, ui
 from common import profile
 
 STROKE = {"t": "stroke", "tool": "brush", "c": [200, 30, 30], "s": 14, "a": 255, "pts": [[100, 100], [300, 250], [500, 120]]}
@@ -92,7 +92,10 @@ class Rules(unittest.TestCase):
         t.skip()                                              # the third one wrote nothing: the game gives a sentence
         self.assertTrue(r.phase == "draw2" and all(s.text for s in r.stories))
         for p in t.people:
-            t.on(p, "op", o=STROKE), t.on(p, "author", i=r._story(p).author.id), t.on(p, "done")
+            t.on(p, "op", o=STROKE), t.on(p, "done")
+            self.assertTrue(not r._story(p).ops and p.id not in r.done, "first say who wrote it")
+            t.on(p, "author", i=r._story(p).describer.id), t.on(p, "op", o=STROKE), t.on(p, "author", i=r._story(p).author.id), t.on(p, "done")
+            self.assertEqual(r._story(p).ops, [STROKE])
         t.skip()
         self.assertEqual(r.phase, "describe")
         for p in t.people:
@@ -100,9 +103,20 @@ class Rules(unittest.TestCase):
         t.skip()
         for _ in r.stories[:]:
             self.assertEqual((r.phase, r.step), ("reveal", 0))
-            while r.step < 4:
+            for step in range(4):
+                self.assertEqual(r.step, step)
+                if step in (0, 3):                            # the voice: on as soon as everybody has heard it, not before
+                    for p in t.people:
+                        self.assertGreater(r.deadline - t.now, 1)
+                        t.on(p, "heard", s=[r.round, r.si + 1, 3 - step]), t.on(p, "heard", s=None)
+                        self.assertGreater(r.deadline - t.now, 1)
+                        t.on(p, "heard", s=[r.round, r.si + 1, step])
+                    self.assertLess(r.deadline - t.now, .2)
                 t.skip()
             s = r.stories[r.si]
+            self.assertAlmostEqual(r.deadline - t.now, 15, 1)
+            t.on(0, "next"), r.tick()
+            self.assertTrue(r.step == 4 and s.mark is None and r.deadline - t.now > 14, "the host cannot skip the vote")
             for p, v in zip(t.people, marks):
                 t.on(p, "vote", v=v)
             t.on(s.artist, "vote", star=True)
@@ -119,6 +133,17 @@ class Rules(unittest.TestCase):
             r, gain = self.sentence(marks)
             self.assertEqual(gain, points, marks)
             self.assertEqual([p.score for p in r.players], [50 + 2 * points] * 3, "the author guessed right, and two drawings or descriptions")
+
+    def test_somebody_leaves_the_voice(self):
+        t = Table(4, mode="broken", rounds=1)
+        t.on(0, "start")
+        for _ in range(3):
+            t.skip()
+        for p in t.people[:3]:
+            t.on(p, "heard", s=[1, 1, 0])
+        self.assertGreater(t.room.deadline - t.now, 1)
+        t.room.leave(t.people[3])
+        self.assertLess(t.room.deadline - t.now, .2)
 
     def test_nonsense(self):
         t = Table(2)
@@ -159,7 +184,7 @@ class Network(unittest.TestCase):
             ana.send({"k": "voice", "v": bad})
         ana.send({"k": "voice", "v": "AAAAAAAA"})
         wait(lambda: state(leo) and "voice" in seen[leo])
-        self.assertEqual(seen[leo]["voice"], {"k": "voice", "i": state(leo)["players"][0]["id"], "v": "AAAAAAAA"}, "voices go to the others")
+        self.assertEqual(seen[leo]["voice"], {"k": "voice", "i": next(p["id"] for p in state(leo)["players"] if p["nick"] == "Ana"), "v": "AAAAAAAA"}, "voices go to the others")
         self.assertNotIn("voice", state(ana) and seen[ana], "but do not come back")
         ana.send({"k": "start"})
         wait(lambda: state(leo).get("phase") == "choose")
@@ -171,6 +196,76 @@ class Network(unittest.TestCase):
         nobody = net.Client("127.0.0.1", server.port, self.hello("Ana"))
         wait(lambda: not nobody.inbox.empty())
         self.assertEqual(nobody.inbox.get(), {"k": "error", "e": "unreachable"})
+
+
+class Field(unittest.TestCase):
+    """Writing in a text field: the cursor, whole words, the selection, the mouse."""
+
+    def setUp(self):
+        pg.init()
+        self.ui = ui.UI(pg.display.set_mode((1280, 800)))
+        self.ui.focus, self.v, self.most = "f", "", 90
+
+    def frame(self, *events):
+        self.ui.begin(list(events))
+        self.v = self.ui.field("f", 100, 100, 300, self.v, self.most)
+        self.ui.end()
+
+    def key(self, k, mod=0):
+        self.frame(pg.event.Event(pg.KEYDOWN, key=k, mod=mod, unicode=""))
+
+    def type(self, s):
+        self.frame(*(pg.event.Event(pg.TEXTINPUT, text=c) for c in s))
+
+    def mouse(self, kind, x, y=119):
+        pg.mouse.get_pos, old = (lambda: (x, y)), pg.mouse.get_pos
+        try:
+            self.frame(pg.event.Event(kind, pos=(x, y), button=1) if kind else pg.event.Event(pg.MOUSEMOTION, pos=(x, y)))
+        finally:
+            pg.mouse.get_pos = old
+
+    def test_keys(self):
+        C, S = pg.KMOD_LCTRL, pg.KMOD_LSHIFT
+        self.type("un pulpo toca la batería")
+        self.key(pg.K_BACKSPACE, C)
+        self.assertEqual(self.v, "un pulpo toca la ")
+        self.key(pg.K_BACKSPACE, C), self.type("el piano")
+        self.assertEqual(self.v, "un pulpo toca el piano")
+        self.key(pg.K_HOME), self.key(pg.K_RIGHT, C), self.type("gran ")
+        self.assertEqual(self.v, "un gran pulpo toca el piano")
+        self.key(pg.K_LEFT), self.key(pg.K_BACKSPACE), self.type("n")
+        self.assertEqual(self.v, "un gran pulpo toca el piano")
+        self.key(pg.K_RIGHT), self.key(pg.K_RIGHT, C | S), self.type("gato ")
+        self.assertEqual(self.v, "un gran gato toca el piano")
+        self.key(pg.K_DELETE, C)
+        self.assertEqual(self.v, "un gran gato el piano")
+        self.key(pg.K_BACKSPACE, C | pg.KMOD_RALT)            # AltGr is not Ctrl
+        self.assertEqual(self.v, "un gran gatoel piano")
+        self.key(pg.K_a, C), self.type("x")
+        self.assertEqual(self.v, "x")
+        self.most = 3
+        self.key(pg.K_HOME), self.type("abcdef")
+        self.assertEqual(self.v, "abx")
+        self.v = ""                                           # cleared from outside
+        self.key(pg.K_BACKSPACE), self.key(pg.K_DELETE, C), self.type("ok")
+        self.assertEqual(self.v, "ok")
+
+    def test_mouse(self):
+        self.type("one two three")
+        x = lambda k: 112 + round(self.ui.width(self.v[:k], 16)) if k else 112
+        self.mouse(pg.MOUSEBUTTONDOWN, x(4)), self.mouse(pg.MOUSEBUTTONUP, x(4)), self.type("X")
+        self.assertEqual(self.v, "one Xtwo three")
+        self.mouse(pg.MOUSEBUTTONDOWN, x(3)), self.mouse(0, x(8)), self.mouse(pg.MOUSEBUTTONUP, x(8)), self.type("-")
+        self.assertEqual(self.v, "one- three")
+        for _ in range(2):
+            time.sleep(.02)
+            self.mouse(pg.MOUSEBUTTONDOWN, x(7)), self.mouse(pg.MOUSEBUTTONUP, x(7))
+        self.type("2")
+        self.assertEqual(self.v, "one- 2")
+        self.type(" and a text that is much longer than the field is wide")
+        self.assertGreater(self.ui.edit["off"], 50)
+        self.key(pg.K_HOME)
+        self.assertEqual(self.ui.edit["off"], 0)
 
 
 class Window(unittest.TestCase):
@@ -234,7 +329,18 @@ class Window(unittest.TestCase):
                     for c in by.values():
                         c.send({"k": "draft", "t": "A cat on a roof"}), c.send({"k": "done"})
                 elif ph == "draw2":
-                    for c in by.values():
+                    if "ask" not in seen:
+                        wait(lambda: frames(1) or a.st["phase"] == "draw2")
+                        picture("broken-draw2-ask")
+                        seen.add("ask")
+                        a.ui.clicked_field = False
+                        a.frame([pg.event.Event(pg.MOUSEBUTTONDOWN, pos=(360, 488), button=1), pg.event.Event(pg.MOUSEBUTTONUP, pos=(360, 488), button=1)])
+                        wait(lambda: frames(1) or a.st["guess"])
+                        by["Ana"].send({"k": "op", "o": STROKE})
+                        picture("broken-draw2")
+                    for n, c in by.items():
+                        if n != "Ana":
+                            c.send({"k": "author", "i": 1})
                         c.send({"k": "op", "o": STROKE}), c.send({"k": "done"})
                 elif step == 4:
                     for c in by.values():
@@ -250,7 +356,7 @@ class Window(unittest.TestCase):
         for mode in room.MODES:
             play(mode)
             wait(lambda: frames(1) or a.st["phase"] == "over")
-        self.assertGreaterEqual(len({n.split("-")[1] for n in seen}), 9, seen)
+        self.assertGreaterEqual(len({n.split("-")[1] for n in seen if "-" in n}), 9, seen)
         self.assertEqual(a.stats.summary()["games"], 2)
         self.assertEqual(list(a.faces.values()), [face])
         kept = ana.matches()

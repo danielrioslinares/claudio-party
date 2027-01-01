@@ -67,7 +67,7 @@ class App:
         self.st, self.st_at, self.lost = None, 0, False
         self.view, self.studio = View(), None
         self.chat, self.guess_text, self.text, self.sent = [], "", "", None
-        self.said = self.gate = None
+        self.said = self.gate = self.heard = None
         self.faces = {}
 
     # ------------------------------------------------------------ main loop
@@ -235,6 +235,7 @@ class App:
                 self.said = k
                 self.gate = (m["text"], m["lang"]) if m["step"] == 0 else (m["desc"], m["dlang"])
                 self.gate_until = time.monotonic() + 4
+                self.heard = None
 
     def left(self):
         s = self.st
@@ -695,6 +696,7 @@ class App:
         if done:
             if u.button(t("edit"), x + w + 14, y, 130, 46, PAPER, 17):
                 self.client.send({"k": "done", "v": False})
+                u.focus, u.clicked_field = "text", True
         elif u.button(t("done"), x + w + 14, y, 130, 46, GRN, 18, not self.text.strip(), PAPER) or (u.enter == "text" and self.text.strip()):
             self.client.send({"k": "done"})
         return done
@@ -716,9 +718,11 @@ class App:
             return
         if not s["playing"] or not self.studio:
             return self.idle(u, s)
+        others = [p for p in s["players"] if p["id"] != s["you"]]
+        if not s["guess"]:
+            return self.who_first(u, s, others)
         self.studio.draw_all(u)
         y = self.studio.layers(u, 952, 86, 312) + 14
-        others = [p for p in s["players"] if p["id"] != s["you"]]
         rows = (len(others) + 1) // 2
         rh = min(38, (786 - 66 - y - 44) / max(1, rows))
         u.card(952, y, 312, 786 - y)
@@ -735,6 +739,28 @@ class App:
         if u.button(f"{t('waiting')} {n}/{len(s['players'])}" if d else t("done"), 964, 732, 288, 42, PAPER if d else GRN, 17, tc=INK if d else PAPER):
             self.client.send({"k": "done", "v": not d})
 
+    def who_first(self, u, s, others):
+        """Nobody draws before saying who wrote the sentence, so that it is not forgotten."""
+        rows = (len(others) + 2) // 3
+        h = 236 + rows * 76
+        y = 86 + (700 - h) / 2
+        u.card(64, y, 860, h)
+        u.text(t("whofirst"), 494, y + 48, 28, INK, "D", "c", 800)
+        u.box(104, y + 84, 780, 76, YEL, 10)
+        u.para(s["text"], 124, y + (96 if u.width(s["text"], 21, "D") > 740 else 108), 740, 21, INK, "D", "c", lines=2)
+        for i, p in enumerate(others):
+            row = others[i // 3 * 3:i // 3 * 3 + 3]
+            x, Y = 494 - len(row) * 130 + i % 3 * 260 + 5, y + 176 + i // 3 * 76
+            o = u.over(x, Y, 250, 64)
+            u.box(x, Y, 250, 64, (255, 240, 196) if o else PAPER, 10)
+            u.box(x, Y, 250, 64, BLU if o else LINE, 10, 2)
+            self.portrait(x + 36, Y + 32, 22, p)
+            u.text(p["nick"], x + 70, Y + 32, 18, INK, "B", maxw=168)
+            if u.click(x, Y, 250, 64):
+                self.client.send({"k": "author", "i": p["id"]})
+        u.text(t("whosub"), 494, y + h - 30, 15, MUT, "N", "c", 800)
+        self.players(u, 952, 86, 312, 420)
+
     def p_describe(self, u, s):
         if self.bar(u, self.head(s), t("describe") if s["playing"] else ""):
             return
@@ -750,8 +776,12 @@ class App:
         if self.gate:
             if self.sound.waiting(*self.gate) and time.monotonic() < self.gate_until:
                 return False
-            self.sound.speak(*self.gate)
+            secs = self.sound.speak(*self.gate) or 1.2 + len(self.gate[0]) / 15       # without a voice: time to read it
+            self.heard = (time.monotonic() + secs + .1, list(self.said))
             self.gate = None
+        if self.heard and time.monotonic() >= self.heard[0]:
+            self.client.send({"k": "heard", "s": self.heard[1]})
+            self.heard = None
         return True
 
     def p_reveal(self, u, s):
@@ -824,7 +854,12 @@ class App:
                     self.client.send({"k": "vote", "star": not s["mystar"]})
         if k >= 1 and u.button(t("savepng"), 950, 716, 130, 48, PAPER, 14):
             self.save_png(self.view)
-        if nxt and u.button(t("next"), 1094, 716, 130, 48, BLU, 16):
+        if k >= 4 and not s["closed"]:             # the vote has its time, and nobody can skip it
+            l = self.left() or 0
+            u.text(f"{int(l + .99)} s", 1159, 729, 22, COR if l < 6 else INK, "D", "c")
+            u.box(1094, 748, 130, 12, LINE, 6)
+            u.box(1094, 748, max(8, 130 * min(1, l / 15)), 12, COR if l < 6 else GRN, 6)
+        elif nxt and u.button(t("next"), 1094, 716, 130, 48, BLU, 16):
             self.client.send({"k": "next"})
 
     # -- end

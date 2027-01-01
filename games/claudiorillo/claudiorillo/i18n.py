@@ -90,6 +90,8 @@ writeph|Un pulpo tocando la batería|An octopus playing the drums
 done|Listo|Done
 edit|Cambiar|Change
 waiting|Esperando a los demás|Waiting for the others
+whofirst|Antes de dibujar, di quién la escribió|Before you draw, say who wrote it
+whosub|Luego puedes cambiar de idea en el panel de la derecha.|You can change your mind later, in the panel on the right.
 whowrote|¿Quién la escribió?|Who wrote it?
 describe|¿Qué frase dibujaron?|What sentence was this?
 describeph|Escribe la frase que ves aquí|Type the sentence you see here

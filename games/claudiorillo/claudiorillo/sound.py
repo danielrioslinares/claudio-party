@@ -95,12 +95,17 @@ class Sound:
         return bool(self.voice and text and self.job and self.job.is_alive() and not os.path.exists(self.file(text, lang)))
 
     def speak(self, text, lang):
+        """Starts the voice. Returns how many seconds it talks, or 0 if there is none."""
         p = self.file(text, lang)
         if self.voice and text and pg.mixer.get_init() and os.path.exists(p):
             try:
-                pg.mixer.Channel(0).play(pg.mixer.Sound(p))
-            except pg.error:
+                s = pg.mixer.Sound(p)
+                pg.mixer.Channel(0).play(s)
+                loud = np.flatnonzero(np.abs(pg.sndarray.array(s).astype(np.int32)).max(1) > 300)      # recordings end in silence
+                return s.get_length() * (loud[-1] + 1) / len(pg.sndarray.array(s)) if len(loud) else 0
+            except (pg.error, ValueError):
                 pass
+        return 0
 
     def hush(self):
         if pg.mixer.get_init():

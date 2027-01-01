@@ -14,7 +14,7 @@ Daniel's games in one place: a launcher to pick a game, and shared code. Started
 |---|---|---|---|---|---|
 | `games/claudiosurf` | Music game from .mp3 files | 0.29 | Python, SDL3 | `ClaudioSurf.pyw` | 12 PCs with 8 players each |
 | `games/claudiohero` | Guitar practice | 0.2 | Python, SDL3 | `Claudio Hero.pyw` | no |
-| `games/claudiorillo` | Draw and guess | 0.5, protocol 4 | Python, pygame-ce (SDL2) | `Jugar.bat` | 10 |
+| `games/claudiorillo` | Draw and guess | 0.6, protocol 5 | Python, pygame-ce (SDL2) | `Jugar.bat` | 10 |
 | `games/cluno` | Card game with cheating | 0.7, protocol 6 | Python, PySDL2 (SDL2) | `Start Cluno.bat` | 32 |
 | `games/claudiowars` | Top-down stealth shooter | 0.4 | Godot 4.8 | `Jugar.cmd` | 2 |
 
@@ -95,6 +95,7 @@ Daniel's games in one place: a launcher to pick a game, and shared code. Started
 - A pack that lies next to the .exe is used instead of the internet (`fetch.near`). So `dist/` can be tried before anything is published, and copied to a USB stick.
 - `package/ClaudioParty.exe` is the small program in front, from `tools/launcher/launcher.c`. It unpacks into `%LOCALAPPDATA%\ClaudioParty\app-...`.
 - A new game has to be added to `GAMES` in `tools/portable.py` and in `common/profile.py`. `tests/check_downloads.py` notices if it is forgotten.
+- **Newer versions** (at his request, 2 January 2027): `launcher/news.py` asks `.../releases/latest` once when the launcher of the .exe opens, and compares the tag it is led to with `launcher.VERSION`. If that is higher, a question appears, and the player downloads the .exe from the page. It only works if the version in `launcher/__init__.py` is raised for each release. 0.1 and 0.2 don't have it. The .exe files of the single games don't ask.
 - **Build all .exe** in the release tool (`portable.build_all`, or `python tools/portable.py`; at his request, 1 January 2027) also makes `dist/games/GAME-VERSION.exe`, each game alone without the launcher. It compares content, not only the version: the last 48 bytes of every .exe hold an ID made from the game, `common/`, the packed Python and the program in front (`portable.mark`, `portable.alone`). What matches is left alone. A change in `common/` or in the files of `launcher/` that go in makes all five old. They are not uploaded by Publish release.
 - The version in the name comes from the game: `VERSION` or `__version__` in its `__init__.py`, or `config/version` in `project.godot`. Raise it there when a game changes.
 - Such an .exe has `launcher/single.txt` inside, so `launcher/__main__.py` runs `launcher/single.py` instead of the window. Profile and hours are the same. ClaudioWars carries the engine from `games/claudiowars/godot`; without that file it is reported and the others are still built.

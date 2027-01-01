@@ -5,7 +5,7 @@ from common.net import PORT
 from common.net import packed as pack
 from .room import Room
 
-VERSION = 4
+VERSION = 5
 LIMIT = 600_000
 
 
