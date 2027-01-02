@@ -8,14 +8,14 @@ Daniel's games in one place: a launcher to pick a game, and shared code. Started
 - `common/` holds the code that several games had in common. The games import it, there are no copies.
 - **Since 1 January 2027 Daniel works only in this folder.** His last changes in the old folders beside this one (`2026-12-27 Beat-It`, `2026-12-28 Claudio Hero`, `2026-12-29 Claudio Wars`, `2026-12-29 Claudiorillo`, `2026-12-29 Cluno`) were brought over that day. Don't change those folders and don't delete them: that is for Daniel to do.
 - `Remove leftovers.bat` deletes files that moved to `common/`, `tools/` or the main folder, and then itself. If it is gone, he has used it.
-- Claudio Party itself has a version too, in `launcher/__init__.py`. `CHANGELOG.md` says what is new.
+- **The number of the next release is the top heading of `CHANGELOG.md`** (since 0.4, before it was in `launcher/__init__.py`). Something new after a release needs a new heading with the next number. The launcher has no number of its own to raise: it gets that of the release in which it changed the last time.
 
 | Folder | Game | Version | Built with | Start alone | Online |
 |---|---|---|---|---|---|
 | `games/claudiosurf` | Music game from .mp3 files | 0.29 | Python, SDL3 | `ClaudioSurf.pyw` | 12 PCs with 8 players each |
-| `games/claudiohero` | Guitar practice | 0.2 | Python, SDL3 | `Claudio Hero.pyw` | no |
-| `games/claudiorillo` | Draw and guess | 0.6, protocol 5 | Python, pygame-ce (SDL2) | `Jugar.bat` | 10 |
-| `games/cluno` | Card game with cheating | 0.7, protocol 6 | Python, PySDL2 (SDL2) | `Start Cluno.bat` | 32 |
+| `games/claudiohero` | Guitar practice | 0.3 | Python, SDL3 | `Claudio Hero.pyw` | no |
+| `games/claudiorillo` | Draw and guess, and ten more modes | 0.7, protocol 6 | Python, pygame-ce (SDL2) | `Jugar.bat` | 10 |
+| `games/cluno` | Card game with cheating | 0.13, protocol 10 | Python, PySDL2 (SDL2) | `Start Cluno.bat` | 8 |
 | `games/claudiowars` | Top-down stealth shooter | 0.4 | Godot 4.8 | `Jugar.cmd` | 2 |
 
 ## Playing online: the same in every game
@@ -33,6 +33,7 @@ Daniel's games in one place: a launcher to pick a game, and shared code. Started
 - It travels through the connection of the game, as one more message, and the host passes it on. So there is no other port. The host checks it (`voice.fits`, and a `voice.Limit` for each person) and leaves it out for who is behind. TCP means that a bad connection makes gaps: then it drops what comes more than 0.4 s late.
 - The microphone is opened when somebody else is in the game and closed when nobody is. F4: own microphone, F5: voices of the others, in all games, kept in `%LOCALAPPDATA%\ClaudioParty\voice.json` (ClaudioWars: in its own settings).
 - There is no echo cancelling: without headphones the others hear themselves, and in ClaudioSurf the song too. While somebody else is heard, the gate only asks for 6 dB more.
+- `voice.Clicks` takes the clicks of the mouse out of the own voice, for games that ask for it (`Voice(send, mouse=True)` and `talk.clicked()`, so far only Cluno). Only what swings like a voice opens the gate, and for 0.35 s after a button moved, short knocks are made as quiet as what is around them. It costs 40 ms of delay and no library. Tried with 40 recordings of mice (ESC-50, not in this folder: its licence forbids selling) and with spoken words: in 32 of them nothing was sent any more. The setting is `clicks` in `voice.json`.
 - `opus.dll` is libopus 1.3.1 for 64 bits, from the package discord.py 2.7.1 (BSD licence, `package/licences/Opus.txt`).
 - Tests: `python tests/check_voice.py`, with sound files as microphone and loudspeakers. **Never tried with a real microphone or on Windows yet.**
 
@@ -41,7 +42,7 @@ Daniel's games in one place: a launcher to pick a game, and shared code. Started
 - `common/profile.py` explains the files. They are in `%LOCALAPPDATA%\ClaudioParty\profiles` and never leave the PC. ClaudioWars has its own small version in `juego/src/profile.gd`.
 - In a game every PC sends its `card` (id, name, ELO, picture of 48 x 48). At the end the host sends the same match to all, and each PC keeps it for its own profiles (`profile.keep`). The names in `stats` are shown as they are, so write them for people.
 - ELO: starts at 1000, moves by at most 40 in the first ten matches and 24 after that, with several players the average of a duel against each one. Only against people with a profile, only if the match is `ranked`. It is counted from the matches, never stored as the truth.
-- Ranked: Cluno, both modes of Claudiorillo, versus and hot potato in ClaudioSurf, duels in ClaudioWars (with its whole weight once the two shot each other down 5 times).
+- Ranked: Cluno, all modes of Claudiorillo with points (not Cartoon, Tale and Many hands), versus and hot potato in ClaudioSurf, duels in ClaudioWars (with its whole weight once the two shot each other down 5 times).
 - Hours come from the launcher, which notes how long each game is open (`games.Hours`).
 - **Balancing:** matches played from this folder are also copied to `history/COMPUTER.jsonl`, without pictures. `python tools/balance.py` shows for each game what goes together with winning. Games add what helps to `about` and `stats`.
 
@@ -64,7 +65,7 @@ Daniel's games in one place: a launcher to pick a game, and shared code. Started
 | `net.py` | the port, addresses, which game is open where, the router (UPnP), one JSON message per line | Surf, Rillo, Cluno, launcher |
 | `profile.py` | profiles, cards, matches, ELO, statistics | all but Hero, launcher |
 | `listen.py`, `data/` | drum hits, notes (Basic Pitch) and the beat | Surf, Hero |
-| `sdl3.py`, `SDL3.dll` | finds SDL3 and links it, file dialog, messages | Surf, Hero, `voice.py` |
+| `sdl3.py`, `SDL3.dll` | finds SDL3 and links it, file dialog, messages | Surf, Hero, Cluno, `voice.py` |
 | `voice.py`, `opus.dll` | talking while playing | Surf, Rillo, Cluno |
 | `start.py`, `runtime/` | the packed Python 3.12 with its libraries, and starting a program with it | launcher, Surf; Rillo and Cluno through the launcher |
 
@@ -87,16 +88,21 @@ Daniel's games in one place: a launcher to pick a game, and shared code. Started
 ## One .exe for friends, and GitHub
 
 - `Release tool.pyw` builds, commits, pushes and publishes, one button per step. `tools/release.py` does the work, `tools/portable.py` builds.
-- `dist/` gets `ClaudioParty-VERSION.exe` (39 MB: launcher, `common/`, Python) and one `GAME-CONTENT.zip` per game. **The launcher downloads a game when somebody plays it** (at his request, 1 January 2027). Publish release uploads all of them, and the .exe looks only in the release of its own version: `launcher/packs.json`, written at build time, has the address, sizes and SHA-256.
+- **Only what has changed is built and uploaded** (at Daniel's request, 2 January 2027). `dist/` gets `ClaudioParty-VERSION.exe` (39 MB: launcher, the parts of `common/` that it needs, Python), one `GAME-CONTENT.zip` per game, `common-CONTENT.zip` and `games.json`. The launcher downloads a game when somebody plays it.
+- `games.json` is in every release and says in which release each file is, with size and SHA-256. The launcher reads it from the newest release (`launcher/news.py`), so a new game reaches friends without a new launcher. An unchanged game stays in the older release, an unchanged launcher goes into the new one as the same file. `portable.build` asks GitHub what is there already. **So delete old releases only with Delete releases in the release tool** (at his request, 2 January 2027), never on the website: the tool first moves what the newest release still needs into it. The tags stay. GitHub has no limit for all releases together, only 2 GB per file. The start command and the texts of a game come from `games.json` too; its picture and its place are in the launcher.
+- Without internet: the last `games.json` that was seen, then the one from the build (`launcher/packs.json`), and an older version of a game that is still on the PC. Next to the .exe it counts too, if it is not older.
+- Older versions in `dist` and `dist/games` are deleted when a newer one is built (at his request), and so are those on the PCs of friends.
+- After publishing, the tool downloads the list without a sign-in and says whether friends can get everything. Reason: of 0.3 only the tag reached GitHub, and its launcher found no games (error 404).
 - So the repository has to be **public** for friends to download anything. The .exe has no key to a private one, and must never get one.
 - CONTENT is a hash of the files in the game. The same game keeps its name, and friends don't download it again with a new version.
-- On the friend's PC a game is in `%LOCALAPPDATA%\ClaudioParty\games\GAME-CONTENT`, apart from `common/`. That is why the launcher tells it where `common/` is (`CLAUDIO_COMMON`), and the first lines of each game's `__init__.py` look there.
+- On the friend's PC a game is in `%LOCALAPPDATA%\ClaudioParty\games\GAME-CONTENT` and the shared code in `games\common-CONTENT`. That is why the launcher tells the game where `common/` is (`CLAUDIO_COMMON`), and the first lines of each game's `__init__.py` look there. A change in `common/` is one download of 1.6 MB for everybody, and a new launcher only if the launcher uses that file.
+- A new packed Python (`common/runtime`) needs a new launcher: an older one keeps its older games and asks for the update.
 - Godot comes from its makers on GitHub, with a fixed SHA-512 (`GODOT` in `launcher/games.py`), into `godot-4.8`. Claudio Hero installs its PyTorch itself; from the .exe it uses `uv` for that, because the packed Python has no pip.
 - A pack that lies next to the .exe is used instead of the internet (`fetch.near`). So `dist/` can be tried before anything is published, and copied to a USB stick.
 - `package/ClaudioParty.exe` is the small program in front, from `tools/launcher/launcher.c`. It unpacks into `%LOCALAPPDATA%\ClaudioParty\app-...`.
 - A new game has to be added to `GAMES` in `tools/portable.py` and in `common/profile.py`. `tests/check_downloads.py` notices if it is forgotten.
-- **Newer versions** (at his request, 2 January 2027): `launcher/news.py` asks `.../releases/latest` once when the launcher of the .exe opens, and compares the tag it is led to with `launcher.VERSION`. If that is higher, a question appears, and the player downloads the .exe from the page. It only works if the version in `launcher/__init__.py` is raised for each release. 0.1 and 0.2 don't have it. The .exe files of the single games don't ask.
-- **Build all .exe** in the release tool (`portable.build_all`, or `python tools/portable.py`; at his request, 1 January 2027) also makes `dist/games/GAME-VERSION.exe`, each game alone without the launcher. It compares content, not only the version: the last 48 bytes of every .exe hold an ID made from the game, `common/`, the packed Python and the program in front (`portable.mark`, `portable.alone`). What matches is left alone. A change in `common/` or in the files of `launcher/` that go in makes all five old. They are not uploaded by Publish release.
+- **Newer versions** (at his request, 2 January 2027): if `games.json` names a newer launcher, the launcher asks whether to open the download page. 0.3 compares the tag of the release instead, and 0.1 and 0.2 don't ask at all. The .exe files of the single games don't ask either.
+- **Build all .exe** in the release tool (`portable.build_all`, or `python tools/portable.py`; at his request, 1 January 2027) also makes `dist/games/GAME-VERSION.exe`, each game alone without the launcher. It compares content, not only the version: the last 48 bytes of every .exe hold an ID made from the game, the files of `common/` that it imports (`portable.parts_of_common`), the packed Python and the program in front (`portable.mark`, `portable.alone`). What matches is left alone. A change in `launcher/games.py`, `single.py` or `__main__.py` makes all five old. They are not uploaded by Publish release.
 - The version in the name comes from the game: `VERSION` or `__version__` in its `__init__.py`, or `config/version` in `project.godot`. Raise it there when a game changes.
 - Such an .exe has `launcher/single.txt` inside, so `launcher/__main__.py` runs `launcher/single.py` instead of the window. Profile and hours are the same. ClaudioWars carries the engine from `games/claudiowars/godot`; without that file it is reported and the others are still built.
 - Programs in front: `package/games/GAME.exe`, with the icon and the name of the game, made by `tools/make_icon.py`. The ID begins with the program (`party-`, `cluno-`...), so each one only tidies up its own old `app-...` folders.

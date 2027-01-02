@@ -62,6 +62,8 @@ r_open|Puerto abierto. Comparte esta dirección con amigos de fuera.|Port open. 
 r_shared|Tu operador comparte la IP (CG-NAT) y no se puede abrir. Usad Tailscale: ver LEEME.|Your provider shares the IP (CG-NAT), so it cannot be opened. Use Tailscale: see LEEME.
 r_no|El router no lo permite. Abre a mano el puerto TCP 47800: ver LEEME.|The router does not allow it. Open TCP port 47800 by hand: see LEEME.
 board|Clasificación de la sala|Room leaderboard
+boardb|Clasificación|Leaderboard
+close|Cerrar|Close
 noboard|Aquí saldrán las victorias|Wins will appear here
 wins|victorias|wins
 turn|Turno|Turn
@@ -199,6 +201,177 @@ s_general|En general|Overall
 s_after|desde 10 intentos|after 10 tries
 sound|Sonidos|Sounds
 voice|Voz|Voice
+photocopy|Fotocopia|Photocopy
+monster|Monstruo|Monster
+fake|Título falso|Fake title
+whose|¿De quién es?|Whose is it?
+mole|El topo|The mole
+cartoon|Dibujos animados|Cartoon
+tale|Cuento|Tale
+hands|A varias manos|Many hands
+medley|Popurrí|Medley
+d_guess|Uno dibuja una palabra y los demás la escriben en el chat. Cuanto antes aciertes, más puntos. Con pocos aciertos, quien dibuja también gana pocos.|One person draws a word and the others type it in the chat. The sooner you get it, the more points. The artist earns with your right guesses.
+d_broken|Escribes una frase, otra persona la dibuja y una tercera adivina qué decía. Al final se ve lo que ha quedado de ella.|You write a sentence, somebody draws it and a third person guesses what it said. At the end you see what is left of it.
+d_photocopy|Dibujas una frase del juego. Después ves cada dibujo 8 segundos y lo copias de memoria. ¿Quién rompe la cadena?|You draw a sentence of the game. Then you see each drawing for 8 seconds and copy it from memory. Who breaks the chain?
+d_monster|Dibujas una cabeza, un cuerpo o unas piernas sin ver el resto. Luego votáis las mejores partes, y con ellas sale el campeón.|You draw a head, a body or legs without seeing the rest. Then you vote for the best parts, and together they make the champion.
+d_fake|Cada dibujo tiene un título verdadero. Inventa uno falso que engañe a los demás, y no te dejes engañar.|Every drawing has a real title. Invent a false one that fools the others, and do not let them fool you.
+d_whose|Todos dibujáis la respuesta a la misma pregunta. Después hay que adivinar de quién es cada dibujo.|Everybody draws an answer to the same question. Then you guess who drew what.
+d_mole|Dibujáis juntos una palabra, un trazo cada uno. Pero uno de vosotros, el topo, no sabe qué palabra es. Descubridlo.|You draw a word together, one stroke each. But one of you, the mole, does not know the word. Find out who.
+d_cartoon|Dibujas el siguiente fotograma de la animación de otra persona. Al final se ven todas, y se guardan como GIF. Sin puntos.|You draw the next frame of somebody else's animation. At the end you watch them all, and save them as a GIF. No points.
+d_tale|Sigues un cuento del que solo ves la última frase. Al final la voz lee los cuentos junto a su portada. Sin puntos.|You go on with a story and only see its last sentence. At the end the voice reads the stories beside their cover. No points.
+d_hands|Cada dibujo pasa de mano en mano y todos añaden algo. Sin puntos.|Every drawing goes from hand to hand and everybody adds something. No points.
+d_medley|Cada ronda es otro modo al azar, de los que tienen puntos. El mejor de cada ronda gana 100 puntos, y los demás su parte.|Every round is another mode at random, of those with points. The best of each round gets 100 points, and the others their share.
+inroom|El modo de juego se elige dentro de la sala, cuando ya estéis todos.|You pick the mode inside the room, when everybody is there.
+minutes|min por ronda|min a round
+needs|desde|from
+needs2|jugadores|players
+friendstype|Tus amigos escriben|Your friends type
+connection|Conexión|Connection
+twist|Giro|Twist
+w_none|Ninguno|None
+w_blind|A ciegas|Blind
+w_line|De un trazo|One line
+w_three|3 colores|3 colours
+w_mirror|Espejo|Mirror
+w_surprise|Sorpresa|Surprise
+x_none|Se dibuja como siempre|You draw as always
+x_blind|No ves lo que dibujas|You cannot see what you draw
+x_line|Un solo trazo, sin levantar el lápiz|One stroke, without lifting the pen
+x_three|Solo tienes tres colores, al azar|You only have three colours, at random
+x_mirror|El lápiz va a la izquierda cuando tu mano va a la derecha|The pen goes left when your hand goes right
+x_surprise|Un giro distinto cada vez|A different twist every time
+t_line1|¡De un trazo!|One line!
+sets|Palabras (puedes mezclar)|Words (you can mix)
+nwords|palabras|words
+links|Personas por frase|People per sentence
+frames|Fotogramas|Frames
+still|Fondo fijo|Fixed background
+alone|Cada uno el suyo|Everybody their own
+startwith|Se empieza con|You start with
+q_question|Pregunta|Question
+q_scribble|Garabato|Scribble
+q_free|Tema libre|Free theme
+gap|Desaparece un trozo|A piece disappears
+yes|Sí|Yes
+no|No|No
+coming|Ahora toca|Now comes
+k_gift|Dibuja|Draw
+k_cover|Dibuja la portada de este cuento|Draw the cover of this story
+k_scene|Dibuja el fondo, que no cambiará|Draw the background, which will stay
+k_frame|Dibuja el primer fotograma|Draw the first frame
+k_next|Dibuja el fotograma siguiente|Draw the next frame
+k_look|¡Memorízalo!|Memorise it!
+k_copy|Cópialo de memoria|Copy it from memory
+k_part0|Dibuja la cabeza|Draw the head
+k_part1|Dibuja el cuerpo|Draw the body
+k_part2|Dibuja las piernas|Draw the legs
+i_part0|El cuello va entre las dos marcas rojas de abajo.|The neck goes between the two red marks at the bottom.
+i_part1|Sigue el cuello que asoma arriba. Las caderas van entre las marcas de abajo.|Go on from the neck at the top. The hips go between the marks at the bottom.
+i_part2|Sigue el cuerpo que asoma arriba.|Go on from the body at the top.
+i_copy|Solo queda lo que recuerdes.|All you have is what you remember.
+i_next|En gris, el último fotograma. Solo te sirve de guía.|The last frame is grey. It is only a guide.
+i_frame|Otra persona seguirá tu animación.|Somebody else will go on with your animation.
+i_frame1|La animación es toda tuya.|The animation is all yours.
+i_scene|Lo que se mueve lo dibujaréis encima.|What moves will be drawn on top.
+i_gift|Otra persona verá tu dibujo unos segundos y lo copiará.|Somebody will see your drawing for a few seconds and copy it.
+i_add0|Empieza tú. Otros seguirán tu dibujo.|You begin. Others will go on with your drawing.
+i_add|Añade algo al dibujo de los demás.|Add something to the drawing of the others.
+i_gone|¡Ha desaparecido un trozo! Repáralo como puedas.|A piece has disappeared! Repair it as you can.
+i_sketch_question|Nadie sabrá de quién es hasta el final.|Nobody will know whose it is until the end.
+i_sketch_scribble|Convierte el garabato en algo.|Turn the scribble into something.
+i_sketch_free|Dibuja lo que quieras, sin prisa. Se sigue cuando todos estéis listos.|Draw what you like, without a hurry. It goes on when everybody is done.
+i_sketch_gift|Los demás inventarán títulos falsos para tu dibujo.|The others will invent false titles for your drawing.
+freetheme|Tema libre|Free theme
+thescribble|¿Qué será este garabato?|What will this scribble be?
+copyframe|Empezar con una copia|Start from a copy
+frame|Fotograma|Frame
+goon|Seguir ya|Go on now
+t_begin|Empieza un cuento|Start a story
+t_beginsub|Otra persona seguirá, y solo verá tu frase.|Somebody else goes on, and will only see your sentence.
+t_beginph|Un caracol quería ganar una carrera.|A snail wanted to win a race.
+t_go|¿Y qué pasó después?|And what happened then?
+t_gosub|Del cuento solo ves la última frase.|You only see the last sentence of the story.
+t_goph|Así que compró las zapatillas más rápidas.|So he bought the fastest shoes.
+t_name|¿Cómo se llama esta criatura?|What is the name of this creature?
+t_nameph|Capitán Muslito|Captain Drumstick
+chain|Cadena|Chain
+gameasked|El juego pedía|The game asked for
+whobroke|¿Quién ha roto la cadena?|Who broke the chain?
+whobrokesub|Cada voto en contra quita puntos.|Every vote against you costs points.
+nobody|Nadie|Nobody
+votesof|votos|votes
+monstername|Os presento a...|Meet...
+namedby|Nombre puesto por|Named by
+bestsub|Elige la mejor cabeza, el mejor cuerpo y las mejores piernas. Los tuyos no.|Pick the best head, the best body and the best legs. Not your own.
+best0|Mejor cabeza|Best head
+best1|Mejor cuerpo|Best body
+best2|Mejores piernas|Best legs
+yours|tuyo|yours
+champion|El campeón|The champion
+picked|elegidos|picked
+film|Animación|Cartoon
+byframe|Fotograma a fotograma|Frame by frame
+savegif|Guardar GIF|Save GIF
+saving|Guardando...|Saving...
+background|Fondo|Background
+coverby|Portada de|Cover by
+starcover|Estrella a la portada|Star for the cover
+starhint|Una estrella para lo que más te guste: una frase o la portada.|One star for what you like best: a sentence or the cover.
+bymany|Entre todos|All together
+added|añadió|added
+drawing|Dibujo|Drawing
+invent|Invéntale un título|Invent a title for it
+inventsub|Que parezca el verdadero, para que los demás piquen.|Make it look real, so that the others fall for it.
+inventph|El fantasma que tenía miedo|The ghost that was afraid
+tooclose|¡Ese es casi el verdadero! Inventa otro.|That is almost the real one! Invent another.
+yourdrawing|Es tu dibujo|This is your drawing
+yourtitle|Los demás le están inventando títulos. El verdadero es:|The others are inventing titles for it. The real one is:
+believe|¿Cuál es el título verdadero?|Which one is the real title?
+believesub|Los demás han inventado el resto.|The others invented the rest.
+dontsay|Es tu dibujo. ¡No digas nada!|This is your drawing. Do not say a word!
+realtitle|El título verdadero|The real title
+inventedby|inventado por|invented by
+invgame|inventado por el juego|invented by the game
+namesub|Pon nombre a cada dibujo, y una estrella al que más te guste.|Put a name on each drawing, and a star on the one you like best.
+namesall|Todos dibujaron una respuesta|Everybody drew an answer
+nametap|Elige un dibujo y luego un nombre.|Pick a drawing, and then a name.
+named|nombres|names
+itsby|Es de|It is by
+foundout|Lo sabían|They knew
+nobodyknew|No lo sabía nadie|Nobody knew
+yourword|La palabra es|The word is
+youmole|¡Eres el topo!|You are the mole!
+moleknows|Solo sabes que es|All you know is
+molehint|Que nadie note que no sabes la palabra.|Do not let anybody notice that you do not know the word.
+crewhint|Dibuja algo que demuestre que la sabes, sin regalársela al topo.|Draw something that shows you know it, without giving it away to the mole.
+yourstroke|¡Te toca! Un solo trazo|Your turn! One stroke only
+strokeof|Le toca a|It is the turn of
+lap|Vuelta|Lap
+word|Palabra|Word
+whomole|¿Quién es el topo?|Who is the mole?
+pointat|Señala a alguien. Los votos salen todos a la vez.|Point at somebody. All the votes appear at once.
+havevoted|han votado|have voted
+caughtmole|¡Te han pillado! Di la palabra y te salvas a medias.|They caught you! Say the word and you are half saved.
+caughtother|era el topo. Le queda una oportunidad: decir la palabra.|was the mole. One last chance: to say the word.
+lastwordph|La palabra|The word
+wasmole|era el topo|was the mole
+escaped|¡Y se ha escapado!|And got away!
+wascaught|Y le habéis pillado.|And you caught the mole.
+caughtright|Pillado, pero ha acertado la palabra.|Caught, but guessed the word.
+moresaid|Dijo|Said
+pointed|señaló a|pointed at
+thanks|¡Qué arte!|What a show!
+nopoints|Este modo no da puntos, solo estrellas.|This mode has no points, only stars.
+notepre|Pista para dibujar|Hint for your drawing
+s_link|Cadenas que no rompes|Chains you did not break
+s_part|Votos a tus monstruos|Votes for your monsters
+s_real|Títulos verdaderos|Real titles found
+s_fool|Personas engañadas|People you fooled
+s_name|Dibujos reconocidos|Drawings recognised
+s_mole|Topos descubiertos|Moles found
+s_hide|Escapas como topo|You escape as the mole
+s_chains|Cadenas|Chains
+s_lies|Mentiras|Lies
 """.strip().splitlines())}
 
 

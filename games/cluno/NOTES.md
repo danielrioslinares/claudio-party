@@ -2,14 +2,14 @@
 
 Read `NOTES.md` two folders up first. Written on 29 December 2026 from reading the code, not from the chat where the game was made. Correct it where it is wrong.
 
-- Hand-drawn card game for 2 to 32 players, with allowed cheating. Rules and files are in `README.md`. Style proposal: https://claude.ai/artifact/H8pe3gkWZPrjPAguvxGABu
+- Hand-drawn card game for 2 to 8 players, with allowed cheating. Rules and files are in `README.md`. Style proposal: https://claude.ai/artifact/H8pe3gkWZPrjPAguvxGABu
 - It moved from pygame-ce to PySDL2 on 29 December 2026. The pygame version was not copied here; it is in `backup pygame version` in the old folder.
 - Brought over on 1 January 2027: Daniel's version with protocol 3 (`auto.py` finds tables and opens the router, `looks.py` makes characters of nine parts, stacking, hiding cards by dragging, accusing at any time). It stood on `common/net.py` from then on.
 - Protocol 4 (1 January 2027): the common port and addresses, profiles, and matches with numbers for each player (`rules.py`, `count`; `server.py`, `finish`). `auto.py` is gone, `common/net.py` does all of it.
 - The launcher starts it with the shared Python. `Start Cluno.bat` starts it alone. Settings are in `.cluno.json` in the user's folder.
 - `python play.py --server` hosts without a window. One JSON message per line over TCP. Not encrypted.
-- `python -m unittest` runs the tests. All 45 pass on Linux. `Window.test_as_host` plays at random against the clock and failed now and then on a busy PC, also before `common/`.
-- The reaction `giggle` (1 January 2027), at Daniel's request and after his own drawing: eyes looking up, a wide smile, a round hand over the middle of it. It took the place, and key `7`, of the one with the monocle (`suspicious`). My choice: pink. A new reaction needs a name in `EMOTES` (`server.py`) and a face in `emote_shapes` (`draw.py`); the nine keys and places are full.
+- `python -m unittest` runs the tests. All 70 pass on Linux. `Window.test_as_host` and `test_as_guest` play at random for 12 seconds, or longer until they have seen everything.
+- The reaction `giggle`, key `7` (1 and 2 January 2027): a smile, eyes looking up, a simple hand over the middle of the mouth. Daniel first sent a sketch, but wants the idea in the style of the game, not the sketch itself. It took the place of the one with the monocle (`suspicious`). A new reaction needs a name in `EMOTES` (`server.py`) and a face in `emote_shapes` (`draw.py`); the nine keys and places are full.
 - 0.6, protocol 5 (1 January 2027): talking while playing, see `NOTES.md` two folders up. Message `voice` in `server.py`, `App.speakers` draws the waves and the two switches. Computer players don't count as somebody to talk to.
 - 0.7, protocol 6 (1 January 2027), decided by Daniel:
   - Peeking is only seen in the eyes. The host no longer says which card was looked at, not even to the victim.
@@ -19,3 +19,36 @@ Read `NOTES.md` two folders up first. Written on 29 December 2026 from reading t
   - Match settings: the host bans kinds of cards (`CHANCES` in `rules.py` has them all with their chances, message `ban`, only between rounds). What is banned becomes numbers.
   - The J: a number card with `"j": True`, 2%. My reading of "any color and any number": it has one of each and is matched like any other, it is not wild. Whoever played it has to touch it too.
 - How the race for the J works: phase `touch`, `Game.race`. Everything else waits, except taking cards you owe and accusing. Each PC measures its own time and the host believes it within `LAG` (0.5 s), so a slow connection does not lose every time. Once only one is left, they get those 0.5 s and then it is over. Computer players need 0.8 to 2.2 s (`bot_touch`), a guess: nobody has compared it with real people yet.
+- 0.8, protocol 7 (2 January 2027), decided by Daniel:
+  - Anybody can play a card at any moment. My reading: out of turn it is a cheat like the others (`Game.play` with `jump`), can be called, and the game goes on from there. Only dragging does it, because a click often comes a moment after the turn has passed. Whoever was attacked keeps the debt, but can't pass it on. Computer players do it now and then, only to each other (`bot_jumps_in`).
+  - Whoever peeks sees only the card closest to them: the last one of the player on their left, the first one of the player on their right (`Game.peek`). Hands are drawn the way round that fits.
+  - Whoever takes the cards of a `+` can then play one or pass (`Game.settled`).
+  - In the results, the waves of who talks are left of the faces, away from the names.
+  - False accusations are counted and shown at the end of the round. Being a bit late is not a false one.
+  - What happens appears in yellow notes of its own, one for each thing, that fade away (`App.remarks`, `NOTE_TIME`). `Screen.alpha` makes whatever is drawn see-through.
+  - Subtle sounds (`sound.py`) for playing a card, taking one, and accusing (my choice: two notes up if it is true, down if not). They are computed, so there is no licence to check, and played by SDL3 next to the voices. The cards of the others are quieter. F6 or the loudspeaker turns them off. They were measured, not judged by ear.
+  - Peeking, hiding and taking too few must stay silent, because a sound gives them away.
+  - A hand holds `MOST` cards, 24, or what the host chooses (10 to 60, 0 for no limit). Whoever is full takes no more and plays on, nobody is out. An attack stays whole for whoever it is passed on to.
+- 0.9, protocol 8 (2 January 2027), decided by Daniel:
+  - The last card can't be played out of turn.
+  - A full hand can cheat without punishment. My reading: it counts what was done while the hand was full, also if they are caught later with fewer cards (the fifth value in `Player.cheats`). Being caught is still counted and shown.
+  - Sounds for your turn, a J, each hand on it, CLUNO!, your last ten seconds (in turns below 20 seconds only the second half) and the end of the round. `SOUNDS` in `sound.py` has how loud each is.
+  - Match settings for the time of a turn (`TURN_TIMES`, 10 to 180 seconds; no "no limit", because one person who walks away would stop the game) and for cheating. All settings go through `Game.choose` and the message `choose`; a new one needs a line there, in `USUAL` and in `App.match_settings`.
+  - Computer players can also be added and removed in the match settings. Like people, they belong to the table, so "as usual" does not touch them and they are not remembered.
+  - Without cheating the host refuses whatever would be a cheat, computer players are honest, and the last card wins at once, without the ten seconds to object. The results then only show cards left and rounds won. `cheated` keeps how the last round was played, because the host can change the setting while its results are on the screen.
+- 0.10, protocol 9 (2 January 2027), decided by Daniel:
+  - **Lights out**, a card like the J (`"dark": True`, 2%). Two seconds, he said that five are too much (`DARK_TIME`). The host tells nobody about peeking in the dark. Everything else goes on, and nobody loses time. Each player's eyes are drawn where the pupils of their drawing are.
+  - **32 computer players** (`cast.py`), each with a name, a drawing and a character. `play` has their chances, `Server.nature` reads them. The computer that plays for somebody who is away is honest (`HONEST`). Professor Cluno gets somebody else's character every round.
+  - He also asked for Cluno Simpson, Cluno-Doo and Cluno Slayer. They are not in, and nothing that looks like them: those characters belong to others. Cluno Mars is a Martian and Sir George Cluno a knight, not the singer or the actor. Keep it like that for new ones: history, old stories, animals, professions.
+  - **A match** of several rounds (`PRIZES`, `TARGETS`, `Game.won`, `Game.titles`, `App.match_won`). My choice: 5, 3, 2 and 1 points, nothing for the last one, 15 win. With five computer players that took 3 to 5 rounds of about three minutes each. ELO and profiles still count single rounds.
+  - Suggested before and still open: secret missions, throwing paper balls. He does not want the best unnoticed cheats shown at the end of a round.
+- 0.11, still protocol 9 (2 January 2027), decided by Daniel:
+  - Sherlock Cluno notices 33% of the cheats. With more, nobody dares to cheat and the match is tame. My reading: each computer player has one chance for each cheat (`Server.notices`, the sixth value in `Player.cheats`), however long it can be called, also for cards out of turn. Nobody may have more than his `sharp`, so Sir George and the robot went down to 28%.
+  - In the dark nothing is seen, not even eyes. (This replaces the eyes of 0.10.)
+  - The clicks of the own mouse are taken out of the voice, or everybody hears who is cheating. `App.step` tells `common/voice.py` of each button (`talk.clicked`). On by default, F7 or the button turns it off.
+- 0.12, still protocol 9 (2 January 2027), decided by Daniel: at most 8 players (`MAX_PLAYERS`), 32 were too much. The 32 computer players stay, 7 of them at most sit down. Name tags are 25% larger (31). `App.beside` keeps them off the buttons and the notes, and off the cards as far as there is room. The small labels for a crowded table and the pages of the results are gone.
+- 0.13, protocol 10 (2 January 2027), decided by Daniel (the number because of the new keys in `cast.py`, which older versions cannot draw):
+  - Clunosaurus Rex, Abominable Cluno and Ninja Cluno are gone for good, he does not like them. Prof. Clunol and Clunobot are the new names of two others. Cluno Mars wears a fedora. That makes 31.
+  - Cluno Gates is merciless and immune (`immune`, `Player.immune`): whoever catches him gets the credit, but he takes nothing, also when he wins with a wrong card. He shows his teeth (`teeth` in `emote_shapes`, which people cannot send). My choices: accusing him while he is innocent costs the same as always, and he cheats less often than the others, because with their chances he won 82% of the rounds at a table of five computer players. Now it is a bit more than half (honest ones win about 4 of 10, the others 2 of 10).
+  - Cluno Jobs has a `temper`: with more cards than anybody else he is red (`App.angry`) and plays every `+` he can (`Server.angry`). Before, he saves them.
+  - Both play with their names and not with the persons: he is a castle gate, and the other one has a hard hat for all his jobs. No glasses, no polo neck. Keep it like that (see 0.10).

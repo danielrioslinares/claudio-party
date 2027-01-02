@@ -1,10 +1,28 @@
 # Changes
 
-## 0.3
+## 0.4
 
-- When it opens, the .exe looks on GitHub for a newer version. If there is one, it asks whether to open the download page.
+- A new version of a game reaches everybody by itself: the launcher looks on GitHub which one is the newest. A new launcher is only needed when the launcher itself has changed, and then it asks whether to open the download page.
+- Fixed: games could not be downloaded with 0.3, because its files never reached GitHub.
 - Claudiorillo: text fields work like in any other program. In Broken sentence you say who wrote the sentence before you draw, and the drawing comes as soon as the voice has finished. There are 15 seconds to vote.
-- Everybody needs the new version to play Claudiorillo together.
+- Claudiorillo has nine more modes: Photocopy, Monster, Fake title, Whose is it?, The mole, Cartoon, Tale, Many hands, and Medley, which mixes them. Broken sentence can also pass through 5 or 7 people.
+- Claudiorillo: a twist changes how you draw: blind, in one line, with three colours or mirrored.
+- Claudiorillo: the mode is now chosen in the room, which shows a picture, the players and the minutes of each.
+- Claudiorillo: cartoons can be saved as a GIF, monsters and drawings as a PNG.
+- Cluno: 31 computer players, everybody with a face, a name and a character of their own. Hover over them to read what they are like.
+- Cluno: several rounds make a match. 15 points win it, and at the end you see who was the best liar, the most paranoid, the unluckiest and so on.
+- Cluno is now for up to 8 players, with larger names.
+- Cluno has a new card that turns off the lights for two seconds.
+- Cluno: the others no longer hear the clicks of your mouse, which told them that you were cheating. F7 turns that off.
+- Cluno: anybody can play a card at any moment. Out of turn it is cheating, so don't get caught. Drag the card onto the table. Your last card has to wait for your turn.
+- Cluno: whoever peeks sees only the card that is closest to them, and whoever takes the cards of a + can then play one.
+- Cluno has quiet sounds: cards, accusations, your turn and its last ten seconds, the J, CLUNO! and the end of a round (F6 turns them off). What happens appears in notes that fade away.
+- Cluno: a hand holds at most 24 cards, and whoever has a full hand can cheat without punishment.
+- Cluno: in the match settings the host can also choose how many computer players there are, how many cards fit into a hand, how long a turn lasts, how many points win the match, and whether cheating is allowed.
+- Cluno: the end of a round also shows who accused somebody innocent, and who played out of turn.
+- Cluno: a new drawing for the smile with a hand over the mouth.
+- Claudio Hero: a note above the strings shows the name of each chord, for as long as it is played.
+- Everybody needs the new version to play Claudiorillo or Cluno together.
 
 ## 0.2
 

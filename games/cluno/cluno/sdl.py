@@ -14,7 +14,7 @@ with warnings.catch_warnings():
     from sdl2 import sdlttf as T
 
 KEYS = {S.SDLK_BACKSPACE: "backspace", S.SDLK_TAB: "tab", S.SDLK_RETURN: "enter", S.SDLK_KP_ENTER: "enter",
-        S.SDLK_ESCAPE: "escape", S.SDLK_F11: "f11", S.SDLK_F4: "f4", S.SDLK_F5: "f5"}
+        S.SDLK_ESCAPE: "escape", S.SDLK_F11: "f11", S.SDLK_F4: "f4", S.SDLK_F5: "f5", S.SDLK_F6: "f6", S.SDLK_F7: "f7"}
 
 
 class Error(Exception):
@@ -54,6 +54,7 @@ class Screen:
         S.SDL_SetRenderDrawBlendMode(self.ren, S.SDL_BLENDMODE_NONE)
         self.font_file, self.fonts, self.textures = font.encode("utf-8"), {}, []
         self.last = 0.0
+        self.alpha = 1.0                          # of everything that is drawn from now on, for what fades away
         # Shrinking mixes colour with nothing at the edges, which needs "premultiplied" blending.
         # SDL's software renderer lacks it; there, `rim` (see `picture`) hides the difference.
         one, rest, add = S.SDL_BLENDFACTOR_ONE, S.SDL_BLENDFACTOR_ONE_MINUS_SRC_ALPHA, S.SDL_BLENDOPERATION_ADD
@@ -129,7 +130,7 @@ class Screen:
                 k = e.key.keysym
                 if k.sym == S.SDLK_v and k.mod & (S.KMOD_CTRL | S.KMOD_GUI):
                     out.append(("key", "paste"))
-                elif k.sym in KEYS and not (k.sym in (S.SDLK_F4, S.SDLK_F5, S.SDLK_F11) and e.key.repeat):
+                elif k.sym in KEYS and not (k.sym in (S.SDLK_F4, S.SDLK_F5, S.SDLK_F6, S.SDLK_F7, S.SDLK_F11) and e.key.repeat):
                     out.append(("key", KEYS[k.sym]))
         return out
 
@@ -182,6 +183,13 @@ class Screen:
         S.SDL_SetRenderDrawColor(self.ren, *colour, 255)
         S.SDL_RenderClear(self.ren)
 
+    def shade(self, colour, alpha):
+        """Cover the whole window with a colour. alpha: 1 hides everything"""
+        S.SDL_SetRenderDrawBlendMode(self.ren, S.SDL_BLENDMODE_BLEND)
+        S.SDL_SetRenderDrawColor(self.ren, *colour, round(255 * max(0.0, min(1.0, alpha))))
+        S.SDL_RenderFillRect(self.ren, None)
+        S.SDL_SetRenderDrawBlendMode(self.ren, S.SDL_BLENDMODE_NONE)
+
     def triangles(self, xy, colour):
         """xy: flat list of corners, as made in geometry.py"""
         if not xy:
@@ -196,10 +204,20 @@ class Screen:
         """Put a picture with its centre at (x, y)."""
         box = S.SDL_Rect(round(x - pic.w / 2), round(y - pic.h / 2), pic.w, pic.h)
         angle += pic.angle
+        if self.alpha < 1:
+            self._fade(pic.tex, self.alpha)
         if angle:
             S.SDL_RenderCopyEx(self.ren, pic.tex, None, ctypes.byref(box), angle, None, S.SDL_FLIP_NONE)
         else:
             S.SDL_RenderCopy(self.ren, pic.tex, None, ctypes.byref(box))
+        if self.alpha < 1:
+            self._fade(pic.tex, 1)
+
+    def _fade(self, tex, alpha):
+        v = round(255 * max(0.0, alpha))
+        S.SDL_SetTextureAlphaMod(tex, v)
+        if self.pre:                                   # the colours carry the opacity already, so they fade with it
+            S.SDL_SetTextureColorMod(tex, v, v, v)
 
     # ---- text
     def font(self, size):

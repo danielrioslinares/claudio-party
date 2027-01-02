@@ -92,6 +92,17 @@ class Hero(unittest.TestCase):
         self.assertTrue(all(tuning[n[2]] + n[3] in {p for _, p in self.notes} | {p + 12 for _, p in self.notes} for n in song["notes"][:20]))
         self.assertEqual({f.name for f in self.folder.iterdir()}, {"song.json", "guitar.flac", "other.flac", "rest.flac"})
 
+    def test_1_chords(self):
+        for pitches, name in (((40, 47, 52, 56, 59, 64), "E"), ((45, 52, 57, 60, 64), "Am"), ((52, 55, 60), "C/E"), ((45, 52), "A5"), ((47, 52), "E5"),
+                              ((43, 47, 50, 53), "G7"), ((45, 48, 52, 55), "Am7"), ((48, 52, 55, 57), "C6"), ((50, 57, 62, 67), "Dsus4"), ((40, 41, 42), ""), ((), "")):
+            self.assertEqual(tab.chord_name(pitches), name)
+        # Standard tuning: Em twice, a single note, C of which the tab holds only two notes, and two notes that nobody can name
+        song = {"options": {}, "heard": {"Guitar": [[4.0, 1, 48, 0.8, 0.9], [4.01, 1, 52, 0.8, 0.9], [4.0, 1, 55, 0.8, 0.9]]},
+                "notes": [[1.0, 0.5, 3, 2], [1.0, 0.5, 4, 2], [1.0, 0.5, 5, 0], [1.0, 0.5, 2, 0], [2.0, 0.5, 3, 2], [2.0, 0.5, 4, 2], [2.0, 0.5, 5, 0], [2.0, 0.5, 2, 0],
+                          [3.0, 0.5, 0, 3], [4.0, 1.0, 4, 3], [4.0, 1.0, 3, 2], [6.0, 1.0, 4, 3], [6.0, 1.0, 3, 2]]}
+        song["notes"].sort()
+        self.assertEqual(tab.chords(song), [[1.0, 2.5, "Em"], [4.0, 5.0, "C"], [6.0, 7.0, "C+E"]])
+
     def test_2_played(self):
         a = self.app
         a.go(app.Songs(a))

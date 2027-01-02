@@ -5,8 +5,10 @@ Shapes are lists of points in "design" units (the window is 1440 x 900 of them).
 import math
 import os
 
+from .cast import CAST, star
 from .geometry import fill_triangles, stroke_triangles
 from .sdl import Pic
+from .shapes import box, curve, line, oval, rounded
 
 FONT = os.path.join(os.path.dirname(__file__), "assets", "GochiHand-Regular.ttf")
 MOVE = 0.5                               # how much the two drawings differ: 0 is still, 1 is wild
@@ -14,51 +16,15 @@ MOVE = 0.5                               # how much the two drawings differ: 0 i
 DAY = dict(paper="#f7fafc", rule="#c3d9ec", margin="#f2a0a0", ink="#1d3a9e", card="#ffffff",
            red="#ff9a9a", blue="#9accff", gold="#ffe45c", green="#a4e8a4", wild="#d9c2ff",
            orange="#ffcf9e", pink="#ff9ec4", felt="#cdeed9", redink="#c62828", blueink="#1f7fd1",
-           goldink="#c98a00", hi="#ffe45c", onhi="#1d3a9e", peach="#ffdcc2", brown="#cf9a6b")
+           goldink="#c98a00", hi="#ffe45c", onhi="#1d3a9e", peach="#ffdcc2", brown="#cf9a6b", grey="#d5dbe8", coal="#454d73")
 NIGHT = dict(paper="#161a2b", rule="#272e4a", margin="#6e3546", ink="#e6ecff", card="#20263d",
              red="#ab3a49", blue="#2c62ad", gold="#8d6a12", green="#2b7749", wild="#6a4db0",
              orange="#a35a26", pink="#a83d72", felt="#1d3a38", redink="#ff8585", blueink="#6cc0ff",
-             goldink="#ffd23f", hi="#ffd23f", onhi="#161a2b", peach="#8f6149", brown="#5d3b26")
+             goldink="#ffd23f", hi="#ffd23f", onhi="#161a2b", peach="#8f6149", brown="#5d3b26", grey="#5a6486", coal="#0b0e18")
 SUITS = ("red", "blue", "gold", "green", "wild")
 
 
 # ---------------------------------------------------------------- shapes
-def line(*v):
-    out = []
-    for i in range(len(v) - 1):
-        (a, b), (c, d) = v[i], v[i + 1]
-        n = max(1, round(math.hypot(c - a, d - b) / 9))
-        out += [(a + (c - a) * k / n, b + (d - b) * k / n) for k in range(1 if i else 0, n + 1)]
-    return out
-
-
-def curve(*v):
-    out = []
-    for i in range(len(v) - 1):
-        p0, p1, p2 = v[max(i - 1, 0)], v[i], v[i + 1]
-        p3 = v[min(i + 2, len(v) - 1)]
-        for k in range(1 if i else 0, 9):
-            t = k / 8
-            out.append(tuple(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t
-                                   + (3 * b - a - 3 * c + d) * t ** 3)
-                             for a, b, c, d in zip(p0, p1, p2, p3)))
-    return out
-
-
-def oval(x, y, r, ry=None, a0=-1.5, a1=4.95):
-    ry = r if ry is None else ry
-    n = max(26, round(r / 3))
-    return [(x + r * math.cos(a0 + (a1 - a0) * k / n), y + ry * math.sin(a0 + (a1 - a0) * k / n))
-            for k in range(n + 1)]
-
-
-def box(w, h, r=None):
-    a, b = w / 2, h / 2
-    r = min(9, w / 7, h / 4) if r is None else r
-    return line((-a + r, -b), (a - r, -b), (a, -b + r), (a, b - r), (a - r, b), (-a + r, b),
-                (-a, b - r), (-a, -b + r), (-a + r, -b), (-a + r + 4, -b))
-
-
 def symbol(s, r, x=0, y=0):
     p = {"red": [(0, -r), (r, r * .8), (-r, r * .8), (0, -r)],
          "gold": [(-r * .85, -r * .85), (r * .85, -r * .85), (r * .85, r * .85), (-r * .85, r * .85), (-r * .85, -r * .85)],
@@ -87,13 +53,6 @@ def wobble(pts, seed, amp, frame=0):
              y + amp * (s(y * .053 + seed * 5.7 + x * .029) + s(x * .079 + seed * 2.1)) / 1.5) for x, y in pts]
 
 
-def rounded(rx, ry, n):
-    """Between an oval (n = 1) and a rectangle (n near 0)."""
-    def f(v):
-        return math.copysign(abs(v) ** n, v)
-    return [(rx * f(math.cos(a)), ry * f(math.sin(a))) for a in (-1.5 + i * 6.45 / 44 for i in range(45))]
-
-
 FRINGE = curve((-34, -10), (-24, -40), (4, -47), (28, -37), (35, -10), (22, -16), (12, -26), (2, -14), (-10, -25), (-20, -13), (-34, -10))
 BOWL = curve((-34, -8), (-30, -32), (0, -43), (30, -32), (34, -8), (18, -20), (0, -24), (-18, -20), (-34, -8))
 
@@ -111,6 +70,10 @@ CAP = ((curve((-19, 0), (-27, -18), (-42, -16), (-36, -30), (-14, -30), (0, -2),
        (curve((19, 0), (27, -18), (42, -16), (36, -30), (14, -30), (0, -2), (19, 0)), "blue"),
        (curve((-17, 0), (-15, -24), (0, -45), (15, -24), (17, 0), (0, -5), (-17, 0)), "pink"),
        (oval(-43, -12, 5), "card"), (oval(43, -12, 5), "card"), (oval(0, -48, 5), "card"))
+
+# the night, for the card that turns the lights off
+MOON = oval(-3, 0, 23, 23, .8, 5.5) + oval(7, -3, 19, 19, 5.25, 1.05)
+NIGHT_SKY = ((oval(0, 0, 38), "coal"), (MOON + MOON[:2], "gold"), (star(17, -12, 6), "gold"), (star(19, 11, 4.5), "gold"))
 
 # eyes: (white of the eyes, lines over them)
 EYES = (((oval(-12, -1, 8), oval(12, -1, 8)), ()),
@@ -168,9 +131,13 @@ EXTRAS = ((),
           ((line((14, 13), (28, 5), (31, 11), (17, 19), (14, 13)), "peach"), (line((21, 9), (24, 15)), None)))
 
 
-# giggle, after Daniel's own drawing: eyes that look up, a wide smile, and a round hand on the middle of it
-UP_EYES = (oval(-14, -6, 8.5), oval(14, -6, 8.5))
-HAND = oval(4, 22, 9.5)
+# giggle: eyes that look up, and a hand over the middle of a smile
+UP_EYES = (oval(-13, -7, 9), oval(13, -7, 9))
+HAND = curve((9, 51), (5, 41), (-3, 33), (-9, 21), (-8, 15), (-2, 15), (-1, 20), (-3, 11), (0, 6), (5, 8), (7, 14),
+             (6, 7), (9, 3), (14, 6), (15, 14), (16, 9), (19, 6), (23, 9), (25, 23), (23, 36), (26, 45), (9, 51))
+
+
+TEETH = curve((-29, 7), (-15, 9), (0, 10), (15, 9), (29, 7), (22, 24), (0, 32), (-22, 24), (-29, 7))
 
 
 def emote_shapes(emote):
@@ -199,9 +166,13 @@ def emote_shapes(emote):
         return ("wild", [line((-23, -12), (-5, -4)), line((23, -12), (5, -4)), curve((-17, 9), (-9, 19), (0, 22), (9, 19), (17, 9)), line((-17, 9), (17, 9)),
                          line((-9, 10), (-7, 18)), line((0, 10), (0, 21)), line((9, 10), (7, 18))],
                 [oval(-12, 0, 4), oval(12, 0, 4), curve((-31, -22), (-45, -34), (-42, -55), (-33, -40), (-20, -33), (-31, -22)), curve((31, -22), (45, -34), (42, -55), (33, -40), (20, -33), (31, -22))], [], "ink")
+    if emote == "teeth":                                     # not one of the nine: for somebody who is immune. In their own colour
+        return (None, [line((-21, -6), (-5, -2)), line((21, -6), (5, -2)), curve((-25, 15), (0, 20), (25, 15)), *(line((x, 9), (x, 30 - abs(x) / 2)) for x in (-16, -8, 0, 8, 16))],
+                [oval(-12, 1, 3.4), oval(12, 1, 3.4)], [], "ink")
     if emote == "giggle":
-        smile = [(21 * math.cos(a), 5 + 18 * math.sin(a)) for a in (math.pi * k / 24 for k in range(25))]
-        return "pink", [smile], [oval(-14, -9, 5), oval(14, -9, 5)], [], "ink"
+        return ("pink", [curve((-22, -20), (-14, -24), (-6, -21)), curve((6, -21), (14, -24), (22, -20)), curve((-24, 7), (-17, 17), (-6, 22), (6, 22), (17, 17), (24, 7)),
+                         curve((-27, 9), (-24, 6), (-20, 5)), curve((27, 9), (24, 6), (20, 5))],
+                [oval(-12, -10.5, 4.6), oval(14, -10.5, 4.6)], [], "ink")
     return ("blue", closed + [oval(2, 17, 4, 5)], [],                                                # sleep
             [line((28, -44), (38, -44), (28, -33), (38, -33)), line((42, -64), (55, -64), (42, -50), (55, -50))], "blueink")
 
@@ -247,7 +218,8 @@ class Pen:
 
     # -- things
     def card(self, card, zoom=1.0):
-        c, v, col, joker = card["c"], card["v"], card.get("col") or card["c"], "j" in card
+        c, v, col = card["c"], card["v"], card.get("col") or card["c"]
+        joker, dark = "j" in card, "dark" in card
 
         def paint(k, wob):
             cx, cy = 62, 87
@@ -273,16 +245,21 @@ class Pen:
                     self.fill(q, k, cx, cy, self.c[colour])
                     self.stroke(q, k, cx, cy, 3, self.c["ink"])
                 self.screen.stamp("J", 92 * k, self.c["ink"], cx * k, (cy + 19) * k)
+            for q, colour in NIGHT_SKY if dark else ():
+                q = wob(q, 1)
+                self.fill(q, k, cx, cy, self.c[colour])
+                self.stroke(q, k, cx, cy, 3, self.c["ink"])
+            if joker or dark:
                 self.screen.stamp(v, 36 * k, self.c["ink"], 13 * k, 3 * k, centred=False)
                 self.screen.stamp(v, 36 * k, self.c["ink"], (cx + 39) * k, (cy + 60) * k)
             elif v not in ("rev", "skip"):
                 self.screen.stamp(v, (46 if len(v) > 2 else 64) * k, self.c["ink"], cx * k, cy * k)
                 self.screen.stamp(v, 27 * k, self.c["ink"], 13 * k, 6 * k, centred=False)
-        return self.sprite("card%s%s%s%s" % (c, v, col, "j" * joker), 124, 174, zoom, paint)
+        return self.sprite("card%s%s%s%s" % (c, v, col, "j" * joker + "dark" * dark), 124, 174, zoom, paint)
 
     def hand(self, look, zoom=1.0):
         """The open hand of somebody with this look."""
-        skin = SKINS[look[1]]
+        skin = CAST[look]["skin"]["colour"] if isinstance(look, str) else SKINS[look[1]]
         return self.shape("palm" + skin, 52, 72, [(PALM, 0, skin, True), (PALM, 3, "ink", False)], zoom)
 
     def back(self, kind=0, lit=False, zoom=1.0):
@@ -297,6 +274,9 @@ class Pen:
         return self.sprite("back%d%s" % (kind % 4, lit), 46, 62, zoom, paint)
 
     def face(self, look, emote, zoom=1.0):
+        """-> picture, and where its pupils go. look: see looks.py, or the key of somebody in cast.py"""
+        if isinstance(look, str):
+            return self.character(look, emote, zoom)
         head, skin, eyes, mouth, hair, hair_colour, hat, hat_colour, extra = look
         whites, over = EYES[eyes]
         ink, solid = MOUTHS[mouth]
@@ -345,7 +325,43 @@ class Pen:
                 shape(HAND, skin, 3.4, 1.2)
             for q in more:
                 self.stroke(wob(q, 1.6), k, cx, cy, 3.4, self.c[more_colour])
-        return self.sprite("face%s%s" % (look, emote or ""), 120, 150, zoom, paint), not emote
+        return self.sprite("face%s%s" % (look, emote or ""), 120, 150, zoom, paint), () if emote else ((-12, -1), (12, -1))
+
+    def character(self, key, emote, zoom):
+        """One of the computer players, see cast.py."""
+        s = CAST[key]["skin"]
+        colour, whites, ink, solid, more, more_colour = s["colour"], s["eyes"], s["ink"], s["solid"], (), "ink"
+        if emote:
+            colour, ink, solid, more, more_colour = emote_shapes(emote)
+            colour = colour or s["colour"]
+            whites = UP_EYES if emote == "giggle" else (TEETH,) if emote == "teeth" else ()
+
+        def paint(k, wob):
+            cx, cy = 60, 96
+
+            def put(items):
+                for q, how, *rest in items:
+                    q, amp = wob(q, 1.5), 1.5
+                    if how == "line":
+                        c, width = rest or ("ink", 3)
+                        self.stroke(q, k, cx, cy, width, self.c[c])
+                    elif how == "flat":
+                        self.fill(q, k, cx, cy, self.c[rest[0]])
+                    elif how == "tube":
+                        self.stroke(q, k, cx, cy, rest[1] + 6, self.c["ink"])
+                        self.stroke(q, k, cx, cy, rest[1], self.c[colour if rest[0] == s["colour"] else rest[0]])
+                    else:
+                        self.fill(q, k, cx, cy, self.c[colour if how == s["colour"] else how])
+                        self.stroke(q, k, cx, cy, 3.2, self.c["ink"])
+            put(s["behind"])
+            put(((s["head"], s["colour"]), *s["under"], *((q, "card") for q in whites), *(() if emote else s["calm"]), *((q, "ink") for q in solid), *((q, "line", "ink", 3.4) for q in ink)))
+            put(s["front"])
+            if emote not in ("cool", "shock"):
+                put(s["glasses"])
+            if emote == "giggle":
+                put(((HAND, s["colour"]),))
+            put((q, "line", more_colour, 3.4) for q in more)
+        return self.sprite("cast %s %s" % (key, emote or ""), 120, 150, zoom, paint), () if emote else s["pupils"]
 
     def pupil(self, zoom=1.0):
         def paint(k, wob):

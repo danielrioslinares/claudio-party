@@ -75,12 +75,53 @@ def gate():
     assert 10 < g.gain <= voice.MOST, "a quiet voice is raised: {}".format(g.gain)
 
 
+def clicks():
+    """A made up voice and a made up mouse: the words stay, the clicks go."""
+    r, n = random.Random(2), voice.FRAME
+    room = lambda k: [r.gauss(0, 12) for _ in range(k * n)]
+
+    def word(k):                                             # a throat at 130 Hz, as sharp as a voice
+        return [v + 500 * sum(math.sin(2 * math.pi * 130 * h * i / voice.RATE) * 4 / h for h in range(1, 20)) for i, v in enumerate(room(k))]
+
+    def click(sound, at):
+        for i in range(700):
+            sound[at + i] += 9000 * math.exp(-i / 90) * r.uniform(-1, 1)
+
+    def run(sound, known=()):
+        """-> [(number of the packet, sound)] that would be sent"""
+        c, g, out, before = voice.Clicks(), voice.Gate(), [], []
+        for k in range(len(sound) // n):
+            packet = array.array("h", map(int, sound[k * n:k * n + n])).tobytes()
+            found = c(packet, any(0 <= k - a // n < voice.Clicks.SOON / 0.04 for a in known))
+            if found:
+                before = (before + [(k - 1, found[0])])[-voice.BEFORE - 2:]
+                if g.open(found[2], False, found[1]):
+                    out += before
+                    before = []
+        return out
+    sound, at = room(200), [30 * n + k * 5000 for k in range(25)]
+    for a in at:
+        click(sound, a)
+    assert run(sound, at) == run(sound) == [], "a mouse alone is never sent"
+    plain = room(40) + word(15) + room(40)
+    with_click = list(plain)
+    click(with_click, 57 * n)                                # after the word, while the gate is still open
+    sent, clean = dict(run(with_click, [57 * n])), dict(run(plain))
+    assert set(range(40, 55)) <= set(clean) and len(clean) < 32, sorted(clean)
+    assert voice.level(sent[57]) < -55 < -35 < voice.level(array.array("h", map(int, with_click[57 * n:58 * n])).tobytes()), voice.level(sent[57])
+    for k in range(42, 54):
+        assert abs(voice.level(clean[k]) - voice.level(array.array("h", map(int, plain[k * n:k * n + n])).tobytes())) < 0.1, "words are not touched"
+    start = time.perf_counter()
+    run(plain)
+    print("   {:.1f} ms of work for each 40 ms".format((time.perf_counter() - start) * 1000 / 95))
+
+
 TALK = r'''
 import os, sys, time, threading
 sys.path.insert(0, sys.argv[1])
 from common import voice
 out = os.fdopen(os.dup(1), "w", buffering=1)
-v = voice.Voice(lambda text: out.write("SAY " + text + "\n"))
+v = voice.Voice(lambda text: out.write("SAY " + text + "\n"), mouse="mouse" in sys.argv)
 def read():
     for line in sys.stdin:
         v.hear("other", line.strip())
@@ -149,7 +190,7 @@ def without():
 
 
 if __name__ == "__main__":
-    for check in (host_side, codec, gate, without, driver):
+    for check in (host_side, codec, gate, clicks, without, driver):
         print(check.__name__)
         check()
     print("all good")

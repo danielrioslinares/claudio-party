@@ -35,8 +35,10 @@ def pictures():
 class Stats:
     def __init__(self):
         self.path = os.path.join(folder(), "stats.db")
-        with self._db() as d:
+        d = self._db()
+        with d:
             d.execute("create table if not exists games(at real, mode text, won integer, score integer, players integer, stat text)")
+        d.close()
 
     def _db(self):
         return sqlite3.connect(self.path)
@@ -55,7 +57,8 @@ class Stats:
         s = dict(games=len(rows), wins=0, contests=0, streak=0, best_streak=0, duo=0, guess_best=0)
         for mode, won, score, st in rows:
             if won is None:
-                s["duo"] = max(s["duo"], score)
+                if mode == "guess":
+                    s["duo"] = max(s["duo"], score)
             else:
                 s["contests"] += 1
                 s["wins"] += won

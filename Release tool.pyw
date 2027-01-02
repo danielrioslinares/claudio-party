@@ -61,6 +61,47 @@ class Ask(tk.Toplevel):
         return self.answer
 
 
+class Choose(Ask):
+    """Releases with a tick each. `answer` is the list of the chosen ones, or None."""
+
+    def __init__(self, parent, found, newest, there):
+        self.ticks, needed = [], {}
+        for p in release.Releases.packs(there):
+            needed.setdefault(p["release"], []).append(p.get("game", {}).get("name") or ("the launcher" if p is there.get("launcher") else "the shared code"))
+        super().__init__(parent, "Delete releases", "All releases together: {:.0f} MB. GitHub has no limit for that, only for a single file (2 GB).\n\n"
+                         "Deleting is for good. What the newest release still needs from an older one moves to the newest one first. The code of each version stays "
+                         "on GitHub.".format(sum(size for _, size in found) / 1e6), (), "Delete")
+        rows = ttk.Frame(self.button.master.master)
+        rows.pack(fill="x", before=self.button.master)
+        for r, size in found:
+            on, tag = tk.BooleanVar(self, False), r["tag_name"]
+            about = "{}   {:.0f} MB   {}".format(tag, size / 1e6, (r.get("published_at") or r.get("created_at") or "")[:10])
+            if newest and r["id"] == newest["id"]:
+                about += "   the newest one, stays"
+            elif r["draft"]:
+                about += "   an upload that was not finished"
+            else:
+                about += "   {} will move".format(", ".join(needed[tag])) if tag in needed else ""
+                if not any(a["name"] == portable.LIST for a in r["assets"]):
+                    about += "   friends with launcher {} can't get more games then".format(tag.lstrip("v"))
+            tick = ttk.Checkbutton(rows, text=about, variable=on, command=self.count)
+            tick.pack(anchor="w", pady=2)
+            if newest and r["id"] == newest["id"]:
+                tick.state(["disabled"])
+            self.ticks.append((on, r, size))
+        self.count()
+
+    def count(self):
+        size = sum(size for on, _, size in self.ticks if on.get())
+        self.button.configure(text="Delete {:.0f} MB".format(size / 1e6) if size else "Delete")
+        self.button.state(["!disabled" if any(on.get() for on, _, _ in self.ticks) else "disabled"])
+
+    def accept(self):
+        self.answer = [r for on, r, _ in self.ticks if on.get()] or None
+        if self.answer:
+            self.destroy()
+
+
 class Window(tk.Tk):
     def __init__(self):
         super().__init__()
@@ -69,8 +110,8 @@ class Window(tk.Tk):
             self.iconbitmap(str(ROOT / "package" / "ClaudioParty.ico"))
         except tk.TclError:
             pass
-        self.geometry("1010x560")
-        self.minsize(820, 360)
+        self.geometry("1130x560")
+        self.minsize(1130, 360)
         self.lines, self.busy, self.state = queue.Queue(), False, None
         self.repository = release.Repository(self.say)
         top = ttk.Frame(self, padding=(12, 10, 12, 4))
@@ -83,7 +124,7 @@ class Window(tk.Tk):
         self.buttons = {}
         for key, text, action in (("refresh", "Refresh", self.refresh), ("build", "Build all .exe", self.build), ("create", "Create repository", self.create),
                                   ("address", "Set GitHub address...", self.set_address), ("push", "Commit and push...", self.commit),
-                                  ("merge", "Merge GitHub main...", self.merge), ("publish", "Publish release...", self.publish)):
+                                  ("merge", "Merge GitHub main...", self.merge), ("publish", "Publish release...", self.publish), ("delete", "Delete releases...", self.delete)):
             self.buttons[key] = ttk.Button(foot, text=text, command=action)
             self.buttons[key].pack(side="left", padx=(0, 6))
         ttk.Button(foot, text="Close", command=self.close).pack(side="right")
@@ -167,7 +208,7 @@ class Window(tk.Tk):
         ready = s is not None and not self.busy
         here = ready and s["repository"]
         for key, on in (("refresh", not self.busy), ("build", not self.busy), ("create", ready and s["git"] and not s["repository"]), ("address", here),
-                        ("push", here and s["address"]), ("merge", here and s["address"] and s["commits"]), ("publish", here and s["address"] and s["commits"])):
+                        ("push", here and s["address"]), ("merge", here and s["address"] and s["commits"]), ("publish", here and s["address"] and s["commits"]), ("delete", here and s["address"])):
             self.buttons[key].state(["!disabled" if on else "disabled"])
 
     # ------------------------------------------------------------------ buttons
@@ -240,21 +281,22 @@ class Window(tk.Tk):
         self.work(self.repository.ready_to_publish, self.publish_now)
 
     def publish_now(self, tag):
-        there = portable.current()
-        answer = Ask(self, "Publish release", "This marks the version {} on GitHub, uploads the launcher and the games from dist, and makes a release that everybody who can see the repository can download.\n\n{}".format(
-            tag, "Files: " + ", ".join(f.name for f in there) if there else "The launcher and the games are not built from these files yet. That happens first."),
+        answer = Ask(self, "Publish release", "This marks the version {} on GitHub, builds and uploads what has changed since the last release, and makes a release that everybody who can see the repository can download. Keep this window open until it says Done.".format(tag),
             (("notes", "What is new", release.notes(portable.version()), 12),), "Publish").wait()
         if not answer:
             return
 
         def go():
-            files = portable.current() or portable.build(self.say)
+            address = portable.repository()
+            files, _ = portable.build(self.say, self.repository.key(address + ".git"), strict=True)
+            self.say("\nFor this release: " + ", ".join(f.name for f in files))
+            self.names = files
             return self.repository.publish(answer["notes"], files)
 
         def then(result):
             page, problem = result
             if problem:
-                self.show("\n{}\nThe version is marked, but nothing is uploaded. In the browser, drag all files from the folder that opens onto the page, then click Publish release.".format(problem))
+                self.show("\n{}\nThe version is marked, but nothing is uploaded. Nobody can play this version yet. Click Publish release again. If that doesn't help, drag these files from the folder that opens onto the page in the browser, and click Publish release there:\n{}".format(problem, "\n".join(f.name for f in self.names)))
                 self.open(portable.DIST)
             else:
                 self.show("\nDone: {} is on GitHub, with the launcher and the games.\n{}".format(tag, page))
@@ -263,6 +305,29 @@ class Window(tk.Tk):
                                            "change the visibility to public, or send them all files from the folder dist.", parent=self)
             webbrowser.open(page)
         self.work(go, then)
+
+    def delete(self):
+        def look():
+            releases = self.repository.releases()
+            found = releases.all()
+            return (releases, found) + releases.newest(found)
+
+        def then(result):
+            releases, found, newest, there = result
+            if not found:
+                messagebox.showinfo(portable.TITLE, "There are no releases on GitHub yet.", parent=self)
+                return
+            chosen = Choose(self, found, newest, there).wait()
+            if not chosen or not messagebox.askyesno("Delete releases", "Delete {} from GitHub for good?".format(", ".join(r["tag_name"] for r in chosen)), icon="warning", default="no", parent=self):
+                return
+
+            def go():
+                free = releases.remove([r["id"] for r in chosen])
+                if there:
+                    self.repository.check(portable.repository(), there["release"])
+                return free
+            self.work(go, lambda free: self.show("\nDone: {:.0f} MB less on GitHub.".format(free / 1e6)))
+        self.work(look, then)
 
     def open(self, folder):
         if hasattr(os, "startfile"):

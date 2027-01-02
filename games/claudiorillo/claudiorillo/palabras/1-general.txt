@@ -1,0 +1,231 @@
+# PALABRAS DE CLAUDIORILLO
+# Cada archivo .txt de esta carpeta es un grupo de palabras que el anfitrión puede elegir en la sala.
+# Para añadir una palabra, escribe una línea más. Para un grupo nuevo, copia un archivo y cámbiale el nombre.
+#
+#   gato                          fácil
+#   * faro                        media (un asterisco)
+#   ** gravedad                   difícil (dos asteriscos)
+#   coche / carro                 la barra separa respuestas que también valen
+#   gato = cat                    después del = va en inglés. Si no está, vale la misma palabra
+#   pionono: pastelito con crema  después de los dos puntos va una pista para quien dibuja, y se enseña al final
+#   [Animales = Animals]          de qué tipo son las palabras que siguen: es la pista que recibe el topo
+#
+# Nombre es lo que se ve en la sala. Las líneas que empiezan por # no cuentan.
+Nombre: General = General
+
+
+[Animales = Animals]
+gato = cat
+perro = dog
+pez = fish
+pájaro = bird
+serpiente = snake
+araña = spider
+mariposa = butterfly
+caracol = snail
+pato = duck
+vaca = cow
+cerdo = pig
+ratón = mouse
+* elefante = elephant
+* jirafa = giraffe
+* canguro = kangaroo
+* pingüino = penguin
+* cocodrilo = crocodile
+* tortuga = turtle / tortoise
+* pulpo = octopus
+* tiburón = shark
+* ballena = whale
+* búho = owl
+* murciélago = bat
+* erizo = hedgehog
+
+[Comida = Food]
+manzana = apple
+plátano / banana = banana
+pizza = pizza
+helado = ice cream
+huevo = egg
+queso = cheese
+pan = bread
+tarta / pastel = cake
+seta = mushroom
+zanahoria = carrot
+* piña = pineapple
+* sandía = watermelon
+* hamburguesa = hamburger / burger
+* palomitas = popcorn
+* espagueti = spaghetti
+
+[Naturaleza = Nature]
+sol = sun
+luna = moon
+árbol = tree
+flor = flower
+estrella = star
+nube = cloud
+lluvia = rain
+montaña = mountain
+playa = beach
+* volcán = volcano
+* isla = island
+* desierto = desert
+* cascada = waterfall
+* arcoíris = rainbow
+* cactus = cactus
+** gravedad = gravity
+** electricidad = electricity
+** eclipse = eclipse
+** terremoto = earthquake
+** tornado = tornado
+** marea = tide
+** avalancha = avalanche
+** hormiguero = anthill
+** telaraña = spider web / cobweb
+** contaminación = pollution
+
+[Transporte = Transport]
+coche / carro = car
+barco = boat / ship
+avión = plane / airplane
+tren = train
+bicicleta / bici = bicycle / bike
+* cohete = rocket
+* submarino = submarine
+* helicóptero = helicopter
+* tractor = tractor
+* ambulancia = ambulance
+* semáforo = traffic light
+** paracaídas = parachute
+** satélite = satellite
+** atasco = traffic jam
+
+[Cosas de casa = Things at home]
+mesa = table
+silla = chair
+cama = bed
+puerta = door
+ventana = window
+llave = key
+reloj = clock / watch
+vaso = glass
+taza = cup / mug
+cuchara = spoon
+tijeras = scissors
+lápiz = pencil
+libro = book
+* nevera / frigorífico = fridge / refrigerator
+* lavadora = washing machine
+* ducha = shower
+* espejo = mirror
+* escalera = ladder / stairs
+* televisión = television / tv
+* teléfono = telephone / phone
+
+[Cosas = Things]
+pelota / balón = ball
+globo = balloon
+regalo = gift / present
+* paraguas = umbrella
+* mochila = backpack
+* maleta = suitcase
+* tienda de campaña = tent
+* linterna = flashlight / torch
+* brújula = compass
+* mapa = map
+* tesoro = treasure
+* guitarra = guitar
+* piano = piano
+* tambor = drum
+* trompeta = trumpet
+* micrófono = microphone
+* cámara = camera
+* ordenador / computadora = computer
+* martillo = hammer
+* ancla = anchor
+* corona = crown
+* espada = sword
+** imán = magnet
+** telescopio = telescope
+** microscopio = microscope
+** ajedrez = chess
+** rompecabezas / puzle = puzzle / jigsaw
+** código de barras = barcode
+** bola de cristal = crystal ball
+** ascensor = elevator / lift
+robot = robot
+
+[Ropa y cuerpo = Clothes and body]
+gafas = glasses
+sombrero = hat
+zapato = shoe
+camiseta = t-shirt
+mano = hand
+ojo = eye
+nariz = nose
+boca = mouth
+oreja = ear
+corazón = heart
+** esqueleto = skeleton
+** hipo = hiccups
+** estornudo = sneeze
+** cosquillas = tickles
+
+[Lugares = Places]
+casa = house
+* faro = lighthouse
+* castillo = castle
+* puente = bridge
+** laberinto = maze / labyrinth
+** montaña rusa = roller coaster
+** noria = ferris wheel
+* molino = windmill
+
+[Personas y personajes = People and characters]
+* pirata = pirate
+* bruja = witch
+* fantasma = ghost
+* dragón = dragon
+* sirena = mermaid
+* princesa = princess
+* payaso = clown
+* astronauta = astronaut
+* muñeco de nieve = snowman
+** vampiro = vampire
+** extraterrestre = alien
+** sonámbulo = sleepwalker
+** detective = detective
+** mago = magician / wizard
+** bombero = firefighter / fireman
+** dentista = dentist
+** peluquero = hairdresser / barber
+** camarero = waiter
+** espantapájaros = scarecrow
+** buzo = diver
+** equilibrista = tightrope walker
+** domador = tamer
+
+[Ideas y situaciones = Ideas and situations]
+** reciclaje = recycling
+** máquina del tiempo = time machine
+** pesadilla = nightmare
+** cumpleaños = birthday
+** boda = wedding
+** vacaciones = holidays / vacation
+** escondite = hide and seek
+** siesta = nap
+** secreto = secret
+** silencio = silence
+** amistad = friendship
+** celos = jealousy
+** vergüenza = embarrassment / shame
+** resaca = hangover
+** dieta = diet
+** funeral = funeral
+** huelga = strike
+** examen = exam / test
+** contraseña = password
+** videollamada = video call
+** eco = echo
+** sombra = shadow
+** camuflaje = camouflage

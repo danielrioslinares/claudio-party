@@ -4,6 +4,7 @@ import numpy as np
 import pygame as pg
 from . import engine as en
 from .engine import CW, CH, FREEHAND, Doc, Ink
+from .chain import kept
 from .i18n import t
 from .ui import CARD, COR, INK, LINE, MUT, PAPER, SKY, YEL
 
@@ -15,6 +16,8 @@ PALETTE = [tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) for h in
            ("000000 5b5f66 a9afb5 ffffff 7a3b1e b5713a f0b98a ffe0c2 a3162a f0544f ff8a3d ffc93c "
             "fff08a 1e6b3a 2f9e62 8bd17c 0f5c73 3478dc 7ec8f5 2b2f77 965fd2 d9a7f0 c2347e ff9ec4").split()]
 CLOSED = ("rect", "ell", "poly", "star")
+PENS = ("pencil", "brush", "marker", "calli", "high")         # with the twist "one line"
+NECK, HIPS = (500, 700), (440, 760)                             # where the parts of a monster meet
 
 
 class View:
@@ -26,18 +29,18 @@ class View:
         self.live = None         # someone else's stroke in progress: (action, ink)
         self.queue, self.replay, self.t0, self.total = [], 0, None, 0
         self.frames, self.shown_at = [], 0
+        self.under = 0           # how many of the waiting actions belong to the ground
 
     FRAMES = 40
 
-    def load(self, ops, replay=0, final=False):
+    def load(self, ops, replay=0, final=False, ground=()):
         """Show a whole drawing. With replay, it draws itself in that many seconds, counted from the first time it is on screen."""
         self.doc, self.live, self.key = Doc(), None, None
         if final:                # nothing before the last "clear all" can be seen
-            cut = max((i for i, o in enumerate(ops) if o["t"] == "wipe"), default=-1)
-            ops = ops[cut + 1:]
-            self.doc.snapping = False
-        self.queue, self.replay, self.t0, self.total = list(ops), replay if ops else 0, None, len(ops)
-        self.frames = []
+            ops = kept(ops)
+        self.doc.snapping = not final and not ground
+        self.queue, self.replay, self.t0, self.total = list(ground) + list(ops), replay if ops else 0, None, len(ops)
+        self.under, self.frames = len(ground), []
 
     def feed(self, ms=14):
         """Work through waiting actions without freezing the window."""
@@ -45,8 +48,17 @@ class View:
         every = max(1, math.ceil(self.total / self.FRAMES))
         while self.queue and pg.time.get_ticks() < end:
             self.doc.push(self.queue.pop(0))
+            if self.under:
+                self.under -= 1
+                if not self.under:
+                    self.doc.settle()
+                    self.doc.snapping = True
+                    self.settled()
             if self.replay and ((self.total - len(self.queue)) % every == 0 or not self.queue):
                 self.frames.append(pg.transform.smoothscale(self.doc.flat(), (900, 616)))
+
+    def settled(self):
+        pass
 
     def add(self, op):
         self.live = None
@@ -96,11 +108,14 @@ class View:
                 self.key, self.shown_at = key, now
                 self.img = pg.transform.smoothscale(self.doc.flat(preview), q.size)
         ui.box(x + 3, y + 4, w, h, (17, 66, 62), 4)
-        ui.scr.blit(self.img, q)
+        ui.scr.blit(self._seen(q.size, preview, token), q)
+
+    def _seen(self, size, preview, token):
+        return self.img
 
 
 class Studio(View):
-    def __init__(self, text_ok=True, on_op=None, on_undo=None, on_live=None):
+    def __init__(self, text_ok=True, on_op=None, on_undo=None, on_live=None, twist="none"):
         super().__init__()
         self.text_ok, self.cb_op, self.cb_undo, self.cb_live = text_ok, on_op, on_undo, on_live
         self.tool, self.c, self.c2 = "brush", (0, 0, 0), (255, 255, 255)
@@ -115,11 +130,42 @@ class Studio(View):
         self.typing = None
         self.ants = None
         self.last_live = 0
+        # the twists
+        self.twist, self.hidden = twist, twist == "blind"        # hidden: the own work cannot be seen
+        self.palette = PALETTE
+        if twist == "three":
+            self.palette = random.sample([c for c in PALETTE if sum(c) < 620], 3)
+            self.c, self.c2 = self.palette[:2]
+        self.area = (136, 148, 800, 548)
+        self.ground = []         # actions that lie under the drawing
+        self.ghost = None        # Cartoon: the last frame, pale, on top
+        self.part, self.strip = None, None       # Monster: which part this is, and the picture of the one above
+        self.blank = None
 
-    def reset(self, ops=()):
-        self.load(ops)
-        self.g = self.typing = None
+    def reset(self, ops=(), ground=None):
+        if ground is not None:
+            self.ground = list(ground) + [dict(t="sel", kind="none")] * bool(ground)
+        self.load(ops, ground=self.ground)
+        self.g = self.typing = self.blank = None
         self.l = 0
+
+    def settled(self):
+        self.l = self.doc.layers[-1].id
+
+    def can(self, n):
+        """Is this tool there with the twist of this round?"""
+        return (self.text_ok or n != "text") and (self.twist != "line" or n in PENS) and (self.twist != "three" or n != "pick")
+
+    def full(self):
+        """Nothing more can be drawn: the one line is there, or the blind drawing has been seen."""
+        return bool(self.doc.ops) if self.twist == "line" else self.twist == "blind" and not self.hidden
+
+    def finish(self):
+        """Time is over: what the hand is drawing still counts."""
+        if self.g and self.g["k"] == "stroke":
+            self._up()
+        elif self.g and self.g["k"] == "poly":
+            self._end_poly()
 
     # ------------------------------------------------------------ actions
     def do(self, **o):
@@ -127,7 +173,7 @@ class Studio(View):
         for k in ("c", "c2"):
             if k in o:
                 o[k] = list(o[k])
-        if not en.valid(o, self.text_ok):
+        if not en.valid(o, self.text_ok) or self.full():
             return
         self.doc.push(o)
         self.doc.redo_ops = []
@@ -137,7 +183,7 @@ class Studio(View):
 
     def undo(self):
         self.g = None
-        if self.queue:
+        if self.queue or (self.twist == "blind" and not self.hidden):
             return
         o = self.doc.undo()
         if o:
@@ -148,7 +194,7 @@ class Studio(View):
 
     def redo(self):
         self.g = None
-        if self.doc.redo_ops:
+        if self.doc.redo_ops and not self.full():
             o = self.doc.redo_ops.pop()
             self.doc.push(o)
             self._check_layer()
@@ -173,7 +219,7 @@ class Studio(View):
         self._tools(ui)
         self._options(ui)
         self._palette(ui)
-        self._canvas(ui, 136, 148, 800, 548)
+        self._canvas(ui, *self.area)
         if self.mixer:
             ui._popup = True
             self._mixer(ui)
@@ -203,7 +249,7 @@ class Studio(View):
                 self._end_poly()
             elif not ctrl:
                 for n, k in KEYS.items():
-                    if e.key == ord(k) and (n != "text" or self.text_ok):
+                    if e.key == ord(k) and self.can(n):
                         self._set(n)
 
     def _set(self, n):
@@ -214,7 +260,7 @@ class Studio(View):
         ui.card(16, 86, 104, 612)
         for i, n in enumerate(TOOLS):
             x, y = 25 + i % 2 * 45, 94 + i // 2 * 41
-            off = n == "text" and not self.text_ok
+            off = not self.can(n)
             sel = n == self.tool
             o = ui.over(x, y, 41, 37)
             ui.box(x, y, 41, 37, YEL if sel else (235, 240, 234) if o and not off else PAPER, 8)
@@ -326,20 +372,28 @@ class Studio(View):
 
     def _palette(self, ui):
         ui.card(16, 714, 920, 72)
-        for i, c in enumerate(PALETTE):
-            x, y = 32 + i % 12 * 32, 723 + i // 12 * 28
-            self._swatch(ui, c, x, y, 28, 24)
-        for i, c in enumerate(self.recent[:4]):
-            self._swatch(ui, c, 422 + i % 2 * 26, 723 + i // 2 * 28, 23, 24)
-        if ui.button(t("morecolor"), 482, 723, 80, 50, PAPER, 14):
-            self.mixer = None if self.mixer else list(colorsys.rgb_to_hsv(*[v / 255 for v in self.c]))
+        if self.twist == "three":
+            for i, c in enumerate(self.palette):
+                self._swatch(ui, c, 32 + i * 102, 723, 92, 52)
+            ui.para(t("x_three"), 350, 731, 210, 14, MUT, lines=2)
+        else:
+            for i, c in enumerate(self.palette):
+                x, y = 32 + i % 12 * 32, 723 + i // 12 * 28
+                self._swatch(ui, c, x, y, 28, 24)
+            for i, c in enumerate(self.recent[:4]):
+                self._swatch(ui, c, 422 + i % 2 * 26, 723 + i // 2 * 28, 23, 24)
+            if ui.button(t("morecolor"), 482, 723, 80, 50, PAPER, 14):
+                self.mixer = None if self.mixer else list(colorsys.rgb_to_hsv(*[v / 255 for v in self.c]))
         if self._history(ui, "undo", 574, not self.doc.ops):
             self.undo()
-        if self._history(ui, "redo", 704, not self.doc.redo_ops):
+        if self._history(ui, "redo", 704, not self.doc.redo_ops or self.full()):
             self.redo()
         if ui.button(t("wipe"), 838, 723, 86, 50, COR, 13, not self.doc.ops, PAPER):
-            self.do(t="wipe")
-            self.l = 0
+            if self.twist == "line":
+                self.undo()
+            else:
+                self.do(t="wipe")
+                self.l = self.doc.layers[-1].id
 
     def _swatch(self, ui, c, x, y, w, h):
         if c == self.c:
@@ -396,6 +450,11 @@ class Studio(View):
     # ------------------------------------------------------------ layers card
     def layers(self, ui, x, y, w):
         d = self.doc
+        if self.twist == "line":                 # no layers, only the line
+            ui.card(x, y, w, 72, YEL)
+            ui.text(t("t_line1"), x + 18, y + 24, 17, INK, "D", maxw=w - 36)
+            ui.text(t("x_line"), x + 18, y + 49, 13, (110, 84, 10), maxw=w - 36)
+            return y + 72
         ui.card(x, y, w, 56 + 40 * len(d.layers))
         ui.text(t("layers"), x + 18, y + 25, 18, INK, "D")
         if ui.button("+", x + w - 46, y + 10, 32, 26, PAPER, 17, len(d.layers) >= en.MAX_LAYERS):
@@ -434,8 +493,9 @@ class Studio(View):
     # ------------------------------------------------------------ canvas and gestures
     def _canvas(self, ui, x, y, w, h):
         self.rect = (x, y, w, h)
-        doc = lambda p: [round((p[0] - x) / w * CW, 1), round((p[1] - y) / h * CH, 1)]
-        inside = ui.over(x, y, w, h) and not self.queue
+        turn = (lambda v: CW - v) if self.twist == "mirror" else lambda v: v
+        doc = lambda p: [round(turn((p[0] - x) / w * CW), 1), round((p[1] - y) / h * CH, 1)]
+        inside = ui.over(x, y, w, h) and not self.queue and not self.full()
         if inside and ui.wheel and self.tool in self.sizes:
             s = self.sizes[self.tool]
             self.sizes[self.tool] = min(200, max(1, round(s * 1.15 ** ui.wheel) + (ui.wheel if s < 8 else 0)))
@@ -451,6 +511,7 @@ class Studio(View):
         pv, token = self._preview()
         self.draw(ui, x, y, w, h, pv, token)
         clip = ui.rect(x, y, w, h)
+        self._guides(ui, clip)
         ui.scr.set_clip(clip)
         S = ui.S * w / CW
         at = lambda p: (clip.x + p[0] * S, clip.y + p[1] * S)
@@ -470,6 +531,8 @@ class Studio(View):
         if inside and self.tool in FREEHAND:
             r = max(2, self.sizes[self.tool] / 2 * S)
             p = pg.mouse.get_pos() if not ui.events else (ui.ox + ui.m[0] * ui.S, ui.oy + ui.m[1] * ui.S)
+            if self.twist == "mirror":
+                p = (2 * clip.centerx - p[0], p[1])
             pg.draw.aacircle(ui.scr, PAPER, p, r + 1, 1)
             pg.draw.aacircle(ui.scr, INK, p, r, 1)
         ui.scr.set_clip(None)
@@ -487,6 +550,49 @@ class Studio(View):
                     self.do(t="text", str=v, x=p[0], y=p[1], s=self.sizes["text"], c=self.c)
                 self.typing = None
                 ui.focus = None
+
+    def _seen(self, size, preview, token):
+        """What the canvas shows. With the twist "blind" only the ground and the stroke in hand."""
+        if not self.hidden or self.queue:
+            return self.img
+        d = self.doc
+        if self.blank is None:
+            self.blank = Doc()
+            self.blank.ground = d.ground
+            self.blank._blank()
+            self.veil = (None, None)
+        k = (size, token)
+        if self.veil[0] != k:
+            if preview:
+                top = self.blank.layers[-1].id
+                preview = (preview[0] if any(l.id == preview[0] for l in self.blank.layers) else top, preview[1])
+            self.veil = (k, pg.transform.smoothscale(self.blank.flat(preview), size))
+        return self.veil[1]
+
+    def _guides(self, ui, clip):
+        """Help that is not part of the drawing: the ghost of the last frame, or where a monster goes on."""
+        if self.ghost:
+            k = (id(self.ghost), clip.size)
+            if getattr(self, "_pale", (None,))[0] != k:
+                im = pg.transform.smoothscale(self.ghost, clip.size)
+                im.fill((72, 72, 72), special_flags=pg.BLEND_RGB_MULT)
+                im.fill((183, 183, 183), special_flags=pg.BLEND_RGB_ADD)
+                self._pale = (k, im)
+            ui.scr.blit(self._pale[1], clip, special_flags=pg.BLEND_RGB_MULT)
+        if self.part is None:
+            return
+        x, y, w, h = self.area
+        S = w / CW
+        if self.strip:                           # the last bit of the part above
+            a, b = self.strip.get_size()
+            cut = self.strip.subsurface((0, b - round(b * 44 / CH), a, round(b * 44 / CH)))
+            q = ui.rect(x, y - 44 * S, w, 44 * S)
+            ui.scr.blit(pg.transform.smoothscale(cut, q.size), q)
+            pg.draw.line(ui.scr, LINE, q.bottomleft, q.bottomright, 1)
+        marks = ([(v, y) for v in (NECK if self.part == 1 else HIPS)] if self.part else []) + ([(v, y + h) for v in (HIPS if self.part else NECK)] if self.part < 2 else [])
+        for v, Y in marks:
+            ui.box(x + v * S - 4, Y - 15, 8, 30, PAPER, 4)
+            ui.box(x + v * S - 2.5, Y - 13.5, 5, 27, COR, 2)
 
     def _draw_ants(self, ui, clip):
         """Moving outline around the selection."""
@@ -528,7 +634,7 @@ class Studio(View):
             self._shape("curve", self.g["pts"], self.g["c"])
             self.g = None
             return
-        if self.g:
+        if self.g or not self.can(n):
             return
         if n in FREEHAND:
             op = dict(t="stroke", tool=n, s=self.sizes[n], a=self.alpha, c=list(c), l=self.l, sym=self.sym, seed=random.randrange(2**31), pts=[p])
@@ -682,3 +788,27 @@ class Studio(View):
         self.cb_live(h, pts[g["n"]:g["n"] + 1500])
         g["n"] = min(len(pts), g["n"] + 1500)
         self.last_live = now
+
+
+class Shared(Studio):
+    """The mole: one canvas for everybody. Whoever has the turn draws one stroke, always with the same pen."""
+
+    def __init__(self, on_op=None, on_live=None):
+        super().__init__(False, None, None, on_live)
+        self.send_op, self.sent = on_op, False
+
+    def do(self, **o):
+        o["c"] = list(o["c"])
+        ink = Ink(o["tool"], o["s"], o["c"], "none", 0)
+        ink.extend(o["pts"])
+        self.live, self.sent = (o, ink), True    # it stays on screen until the host sends it back to everybody
+        self.doc.version += 1
+        self.send_op(o)
+
+    def turn(self, ui, x, y, w, h, pen):
+        """The canvas with the own pen in hand."""
+        self.tool, self.c, self.alpha, self.sizes["brush"], self.sym = "brush", tuple(pen), 255, 14, "none"
+        if self.sent:
+            self.draw(ui, x, y, w, h)
+        else:
+            self._canvas(ui, x, y, w, h)

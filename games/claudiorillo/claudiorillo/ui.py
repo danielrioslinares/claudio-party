@@ -537,6 +537,9 @@ def _icon(n, px, c):
     elif n in ("up", "down"):
         d = -1 if n == "up" else 1
         path([(-7, -3 * d), (0, 5 * d), (7, -3 * d)], w=3)
+    elif n == "next":
+        path([(-10, 0), (9, 0)], w=3)
+        path([(3, -6), (10, 0), (3, 6)], w=3)
     elif n in ("undo", "redo"):
         d = 1 if n == "undo" else -1
         path([(d * (-8 + 0), -4), (d * 3, -4)] + [(d * (3 + 7 * math.cos(a)), 3 + 7 * math.sin(a)) for a in [math.radians(-90 + i * 9) for i in range(21)]] + [(d * -5, 10)], w=3.2)

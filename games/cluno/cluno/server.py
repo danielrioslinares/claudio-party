@@ -12,17 +12,15 @@ import time
 
 from common import net, profile, voice
 
-from .looks import clean_look, random_look
+from .cast import CAST, HONEST, USUAL
+from .looks import clean_look
 from .rules import COLOURS, MAX_PLAYERS, PLAYING, Game, is_legal
 
-VERSION = 6
+VERSION = 10
 MAX_LINE = 16384         # a client never needs to send more than this: the first message has their picture
-MAX_CONNECTIONS = 48
+MAX_CONNECTIONS = 24
 MSGS_PER_SECOND = 40
 EMOTES = ("laugh", "rage", "cry", "shock", "cool", "saint", "giggle", "devil", "sleep")
-BOT_NAMES = ["Bruno", "Olga", "Teo", "Iris", "Mako", "Nadia", "Pim", "Lola", "Hugo", "Vera",
-             "Otto", "Zoe", "Rai", "Gala", "Nico", "Alma", "Leo", "Uma", "Ciro", "Eva", "Max",
-             "Noa", "Kai", "Ada", "Gus", "Mia", "Ivo", "Lia", "Tom", "Pia", "Rex"]
 
 
 def clean_name(s):
@@ -55,7 +53,7 @@ class Conn:
 
 
 class Server:
-    def __init__(self, port=net.PORT, host_key=None, rng=None, bot_speed=1.0, announce=False, banned=()):
+    def __init__(self, port=net.PORT, host_key=None, rng=None, bot_speed=1.0, announce=False, settings=None):
         self.port, self.host_key, self.announce = port, host_key, announce
         self.rng = rng or random.Random()
         self.game = Game(self.rng)
@@ -64,8 +62,13 @@ class Server:
         self.host_id = None
         self.speed = bot_speed
         self.bot_turn, self.bot_steps = 0, []
-        self.game.ban(banned)
+        self.began, self.first_turn = None, 0      # the round that is being played, until it is in the profiles
+        for what, value in (settings or {}).items():
+            self.game.choose(what, value)
         self.race, self.reflexes = None, {}        # the J that is being touched, and when computer players do it
+        self.grudges = {}          # computer player -> whom they accuse next
+        self.disguise = {}         # Professor Cluno -> whose character he has in this round
+        self.darkness = 0.0        # the last time in the dark that computer players have used
         self.debts = {}            # computer player -> [cards they really mean to take, time of the next one]
         self.error = None
         self.ready = threading.Event()
@@ -173,11 +176,14 @@ class Server:
                     o.w.close()
             p.away = False
         else:
+            before = p                            # they were here already, but left between two rounds
             p = g.add(self.unique(clean_name(m.get("name", ""))), clean_look(m.get("look")))
             if not p:
                 c.send({"t": "bye", "text": "The table is full (%d players)." % MAX_PLAYERS})
                 return False
             p.card = profile.admit(m.get("card"), [q.card for q in g.players if q is not p], p.name)
+            if before and before.match == g.match:
+                p.points, p.total = before.points, before.total
             token = secrets.token_urlsafe(16)
             self.tokens[token] = p
             self.log("%s sat down." % p.name)
@@ -244,7 +250,31 @@ class Server:
     def happened(self):
         fx, self.game.fx = self.game.fx, []
         for f in fx:
+            self.remember(f)
             self.everyone(dict(f, t="fx"))
+
+    def remember(self, f):
+        """Some computer players don't forget who accused them, or who gave them a +."""
+        g = self.game
+        if f["k"] == "accuse":
+            victim, by, why = g.get(f["who"]), g.get(f["by"]), "accuse"
+        elif f["k"] == "play" and g.attack:
+            victim, by, why = g.cur, g.get(f["p"]), "+"
+        else:
+            return
+        if victim and by and victim.bot and victim is not by and self.nature(victim)["grudge"] == why:
+            self.grudges[victim] = by
+
+    def nature(self, p):
+        """How this player plays, see cast.py. Whoever is away plays honestly, whatever they did before."""
+        if p.away or not p.bot:
+            return {**USUAL, **HONEST}
+        play = CAST[self.disguise.get(p, p.look)]["play"]
+        return {**play, "first": "+"} if play["temper"] and self.angry(p) else play
+
+    def angry(self, p):
+        """More cards than anybody else."""
+        return all(len(p.hand) > len(q.hand) for q in self.game.players if q is not p)
 
     # ---- messages from players
     def handle(self, c, m):
@@ -260,7 +290,7 @@ class Server:
             if type(i) is int and -1 <= i < len(p.hand):
                 self.everyone({"t": "fx", "k": "hover", "p": p.id, "i": i}, but=p)
         elif t == "play":
-            changed = g.play(p, m.get("id"), m.get("col"))
+            changed = g.play(p, m.get("id"), m.get("col"), m.get("jump") is True)
         elif t == "draw":
             changed = g.draw(p)
         elif t == "pass":
@@ -274,10 +304,9 @@ class Server:
         elif t == "hide":
             changed = g.hide(p, m.get("id"))
         elif t == "peek" and target:
-            i = m.get("i")
-            card = g.peek(p, target, i)
+            card = g.peek(p, target)
             if card:
-                c.send({"t": "peeked", "seat": target.id, "i": i, "card": card})
+                c.send({"t": "peeked", "seat": target.id, "card": card})
                 self.push()                   # everyone sees who looked at what, not the card
         elif t == "accuse" and target:
             changed = g.accuse(p, target) is not None
@@ -291,20 +320,27 @@ class Server:
             self.push()
 
     def touch(self, p, seconds=None):
-        """Up to 32 people touch the J in the same second: one word about each, and everything once it is decided."""
+        """Everybody touches the J in the same second: one word about each, and everything once it is decided."""
         if self.game.touch(p, seconds):
             self.push() if self.game.phase != "touch" else self.happened()
 
     def host_action(self, t, m, g):
         if t == "start":
-            self.began, self.first_turn = time.time(), g.turns
-            return g.start()
-        if t == "ban":
-            return g.ban(m.get("cards"))
+            self.finish()
+            turns = g.turns
+            if g.start():
+                self.began, self.first_turn = time.time(), turns
+                self.grudges, self.disguise = {}, {p: self.rng.choice(list(CAST)) for p in g.players if p.look == "professor"}
+                for p in g.players:
+                    p.immune = p.bot and self.nature(p)["immune"]
+                return True
+            return False
+        if t == "choose":
+            return g.choose(m.get("k"), m.get("v"))
         if t == "addbot":
-            used = {p.name for p in g.players}
-            name = next((n for n in BOT_NAMES if n not in used), "Bot")
-            return g.add(self.unique(name), random_look(self.rng), bot=True) is not None
+            there = {p.look for p in g.players if p.bot}
+            key = self.rng.choice([k for k in CAST if k not in there] or list(CAST))
+            return g.add(self.unique(CAST[key]["name"]), key, bot=True) is not None
         if t == "kickbot":
             bots = [p for p in g.players if p.bot]
             if bots:
@@ -317,20 +353,23 @@ class Server:
         g, now = self.game, time.monotonic()
         if g.tick():
             self.push()
-            if g.phase == "over" and g.winner:
-                self.finish()
+        self.finish()
         if g.phase in PLAYING:
             self.bot_debts(now)
         if g.phase == "touch":
             self.bot_touch(now)
         if g.phase == "verdict":
             self.bot_verdict(now)
+        elif time.monotonic() < g.dark:
+            self.bots_in_the_dark()
         elif g.phase == "play" and g.cur and (g.cur.bot or g.cur.away) and not g.cur.owe:
             self.bot_play(now)
 
     def finish(self):
-        """The round has a winner: everybody gets to know the same, for their profiles."""
+        """If the round has a winner, everybody gets to know the same, for their profiles. Once."""
         g, players = self.game, []
+        if g.phase != "over" or not g.winner or not self.began:
+            return
         for p, place, left in g.standing():
             stats = {k: n for k, n in p.count.items() if k not in ("Seconds", "Seconds to touch a J")}
             if p.count["J cards touched"]:
@@ -338,6 +377,7 @@ class Server:
             stats["Seconds per turn"] = round(p.count["Seconds"] / max(1, p.count["Turns"]), 1)
             players.append(profile.player(p.card or profile.admit(None, [], p.name), place, left, p.bot, **stats))
         match = profile.match("cluno", VERSION, "Round", self.began, players, ranked=True, turns=g.turns - self.first_turn, computers=sum(p.bot for p in g.players))
+        self.began = None
         match["online"] = sum(c.player is not None for c in self.conns) > 1
         self.everyone({"t": "match", "match": match, "cards": [p.card for p in g.players if p.card]})
 
@@ -347,7 +387,7 @@ class Server:
         if self.race is not g.race:
             self.race, self.reflexes = g.race, {}
         for p in [p for p in g.race["left"] if p.bot or p.away]:
-            if g.phase == "touch" and now >= self.reflexes.setdefault(p, now + self.speed * self.rng.uniform(.8, 2.2)):
+            if g.phase == "touch" and now >= self.reflexes.setdefault(p, now + self.speed * self.nature(p)["reflex"] * self.rng.uniform(.8, 2.2)):
                 self.touch(p)
 
     def bot_verdict(self, now):
@@ -358,8 +398,9 @@ class Server:
             return
         self.bot_turn = ("verdict", g.turns)
         bots = [p for p in g.players if p.bot and p is not g.winner]
-        if bots and g.live_cheats(g.winner) and self.rng.random() < 0.5:
-            g.accuse(self.rng.choice(bots), g.winner)
+        who = [p for p in bots if self.notices(p, g.winner)]
+        if who:
+            g.accuse(self.rng.choice(who), g.winner)
             self.push()
 
     def bot_debts(self, now):
@@ -369,7 +410,7 @@ class Server:
         for p in [p for p in g.players if p.owe and (p.bot or p.away)]:
             if p not in self.debts:
                 want = p.owe
-                if not p.away and p.owe > 1 and rng.random() < 0.25:
+                if g.cheating and not p.away and p.owe > 1 and rng.random() < self.nature(p)["few"]:
                     want -= rng.randint(1, max(1, p.owe // 3))
                 self.debts[p] = [want, now + s * rng.uniform(0.9, 1.5), p.owe]
             d = self.debts[p]
@@ -378,7 +419,7 @@ class Server:
             if now < d[1]:
                 continue
             answers = [c for c in p.hand if c["v"][0] == "+" and is_legal(c, g.pile[-1])]
-            if p is g.cur and g.open and answers and g.phase == "play" and rng.random() < 0.9:
+            if p is g.cur and g.open and answers and g.phase == "play" and rng.random() < (.1 if self.nature(p)["first"] == "not +" else .9):
                 done = g.play(p, rng.choice(answers)["id"], rng.choice(COLOURS))
             else:
                 done = False
@@ -395,7 +436,7 @@ class Server:
         g, p, rng = self.game, self.game.cur, self.rng
         if self.bot_turn != g.turns:
             self.bot_turn = g.turns
-            s = self.speed
+            s = self.speed * self.nature(p)["think"]
             t = now + s * rng.uniform(0.4, 0.8)
             self.bot_steps = [(t, "hover"), (t + s * rng.uniform(.4, .8), "hover"),
                               (t + s * 0.9, "accuse"), (t + s * rng.uniform(1.2, 2.0), "act")]
@@ -404,34 +445,93 @@ class Server:
         what = self.bot_steps.pop(0)[1]
         if what == "hover" and p.hand:
             self.everyone({"t": "fx", "k": "hover", "p": p.id, "i": rng.randrange(len(p.hand))})
-        elif what == "accuse":
-            guilty = [q for q in g.players if q is not p and g.live_cheats(q)]
-            if guilty and rng.random() < 0.22:
-                g.accuse(p, rng.choice(guilty))
-            elif rng.random() < 0.012:
-                g.accuse(p, rng.choice([q for q in g.players if q is not p]))
+            if g.cheating:
+                self.bots_jump_in(p)
+        elif what == "accuse" and g.cheating:
+            self.bot_accuses(p)
             self.push()
         elif what == "act":
             self.bot_act(p)
             self.push()
 
-    def bot_act(self, p):
+    def notices(self, p, q):
+        """Does this computer player notice a cheat of q? It has one chance for each cheat, however long that can be called."""
+        fresh = [c for c in self.game.live_cheats(q) if p not in c[5]]
+        for c in fresh:
+            c[5].add(p)
+        return any([self.rng.random() < self.nature(p)["sharp"] for c in fresh])
+
+    def bot_accuses(self, p):
+        g, rng, nature = self.game, self.rng, self.nature(p)
+        others = [q for q in g.players if q is not p]
+        guilty = [q for q in others if self.notices(p, q)]
+        enemy = self.grudges.pop(p, None)
+        if enemy in others and rng.random() < .85:
+            g.accuse(p, enemy)
+        elif guilty:
+            g.accuse(p, rng.choice(guilty))
+        elif rng.random() < nature["nervous"]:
+            least = min(len(q.hand) for q in others)
+            g.accuse(p, rng.choice([q for q in others if nature["hunts"] != "leader" or len(q.hand) == least]))
+
+    def bots_jump_in(self, p):
+        """p is thinking. Once in a while a computer player does not wait for its turn, but only steals it from another one."""
         g, rng = self.game, self.rng
-        top = g.pile[-1]
-        cheeky = not p.away                         # never cheat in the name of an absent human
-        if cheeky and len(p.hand) > 1 and rng.random() < 0.06:
+        if p.away:
+            return
+        for q in [q for q in g.players if q is not p and q.bot and rng.random() < self.nature(q)["jump"]]:
+            ok = [c for c in q.hand if is_legal(c, g.pile[-1])]
+            if ok and len(q.hand) > 2 and not q.owe:
+                g.play(q, rng.choice(ok)["id"], rng.choice(COLOURS), jump=True)
+                self.push()
+                return
+
+    def bots_in_the_dark(self):
+        """Two seconds in which nobody sees anything: a card disappears, or two."""
+        g, rng = self.game, self.rng
+        if self.darkness == g.dark or not g.cheating:
+            return
+        self.darkness = g.dark
+        for p in g.players:
+            if p.bot and len(p.hand) > 2 and rng.random() < self.nature(p)["dark"]:
+                if rng.random() < .7:
+                    g.hide(p, rng.choice(p.hand)["id"])
+                else:
+                    g.peek(p, rng.choice(g.neighbours(p)))
+        self.push()
+
+    def bot_act(self, p):
+        """Maybe cheat a little, then play the card that suits them, or draw."""
+        g, rng, nature = self.game, self.rng, self.nature(p)
+        top, before = g.pile[-1], p.count["Cheats tried"]
+        cheeky = g.cheating and p.bot and not p.away    # never cheat in the name of an absent human
+        if cheeky and len(p.hand) > 1 and rng.random() < nature["hide"]:
             g.hide(p, rng.choice(p.hand)["id"])
+        if cheeky and rng.random() < nature["peek"]:
+            g.peek(p, rng.choice(g.neighbours(p)))
         ok = [c for c in p.hand if is_legal(c, top)]
         bad = [c for c in p.hand if not is_legal(c, top)]
-        if not ok and not (cheeky and bad and rng.random() < 0.3):
+        if cheeky and bad and rng.random() < nature["wrong" if ok else "dare"]:
+            ok = bad
+        elif not ok:
             g.draw(p)
             ok = [c for c in p.hand[-1:] if is_legal(c, top)]
-            if not ok:
-                g.pass_turn(p)
-                return
-        elif cheeky and bad and rng.random() < 0.1:
-            ok = []
-        card = rng.choice(ok or bad)
-        if rng.random() < 0.12:
-            self.everyone({"t": "fx", "k": "emote", "p": p.id, "e": rng.choice(EMOTES)})
-        g.play(p, card["id"], rng.choice(COLOURS))
+        if ok:
+            g.play(p, rng.choice(self.liked(ok, nature["first"]))["id"], rng.choice(COLOURS))
+        else:
+            g.pass_turn(p)
+        if nature["tell"] and p.count["Cheats tried"] > before:
+            self.show(p, nature["tell"])
+        elif rng.random() < nature["moods"]:
+            self.show(p, rng.choice(nature["likes"]))
+
+    def show(self, p, emote):
+        self.everyone({"t": "fx", "k": "emote", "p": p.id, "e": emote})
+
+    @staticmethod
+    def liked(cards, first):
+        """Of the cards they can play, those they like to play first."""
+        plus = lambda c: c["v"][0] == "+"
+        like = {"+": plus, "not +": lambda c: not plus(c), "rev": lambda c: c["v"] == "rev",
+                "wild": lambda c: c["c"] == "wild", "red": lambda c: c["c"] == "red", "numbers": lambda c: c["v"].isdigit()}.get(first)
+        return [c for c in cards if like(c)] or cards if like else cards

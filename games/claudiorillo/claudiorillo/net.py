@@ -1,12 +1,32 @@
 """Network: one JSON message per line over TCP. common/net.py finds rooms in the same network and opens the router."""
-import asyncio, hmac, json, queue, socket, threading, time
+import asyncio, base64, hmac, json, queue, socket, threading, time, zlib
 from common import net, voice
 from common.net import PORT
 from common.net import packed as pack
 from .room import Room
 
-VERSION = 5
+VERSION = 6
 LIMIT = 600_000
+
+
+def travel(m):
+    """A message as it goes through the wire. A finished drawing goes to everybody, so it is made smaller, and only once."""
+    if m["k"] != "sheet":
+        return pack(m)
+    if m.raw is None:
+        m.raw = pack({"k": "zip", "d": base64.b85encode(zlib.compress(pack(m), 6)).decode("ascii")})
+    return m.raw
+
+
+def unpacked(m):
+    """What comes out of a "zip" message. Raises ValueError if it is nonsense."""
+    if m.get("k") != "zip":
+        return m
+    d = zlib.decompressobj()
+    try:
+        return json.loads(d.decompress(base64.b85decode(m["d"]), 60_000_000))
+    except (zlib.error, KeyError, TypeError) as e:
+        raise ValueError("zip") from e
 
 
 class Server:
@@ -71,7 +91,7 @@ class Server:
             if m is None or wr.transport.get_write_buffer_size() > 20_000_000:
                 wr.close()
             elif m["k"] != "voice" or wr.transport.get_write_buffer_size() < 30_000:       # who is behind needs the game, not the words
-                wr.write(pack(m))
+                wr.write(travel(m))
         try:
             line = await asyncio.wait_for(rd.readline(), 10)
             if line.strip() == net.QUESTION:        # somebody only wants to know which game this is
@@ -162,7 +182,7 @@ class Client:
                     line.close()
                     return
                 line.send(self.hello)
-                for m in line:
+                for m in map(unpacked, line):
                     if m.get("k") == "error":
                         self.closed = True
                     elif m.get("k") == "state":

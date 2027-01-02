@@ -318,15 +318,14 @@ w.choose(0)
 
 # ------------------------------------------------------------ a newer version
 class GitHub(http.server.BaseHTTPRequestHandler):
-    """Answers like the real one: the newest release is the address that it leads to."""
-    tag = "v0.10"
+    """Has the list of the newest release."""
+    there = None
 
-    def do_HEAD(self):
-        new = self.path.endswith("/releases/latest")
-        self.send_response(302 if new and self.tag else 200 if self.tag else 404)
-        if new and self.tag:
-            self.send_header("Location", "/me/party/releases/tag/" + self.tag)
+    def do_GET(self):
+        right = self.path == "/me/party/releases/latest/download/games.json" and self.there
+        self.send_response(200 if right else 404)
         self.end_headers()
+        self.wfile.write(json.dumps(self.there).encode() if right else b"")
 
     def log_message(self, *_):
         pass
@@ -334,25 +333,29 @@ class GitHub(http.server.BaseHTTPRequestHandler):
 
 web = http.server.ThreadingHTTPServer(("127.0.0.1", 0), GitHub)
 threading.Thread(target=web.serve_forever, daemon=True).start()
-there, opened = "http://127.0.0.1:{}/me/party/releases".format(web.server_port), []
+there, opened = "http://127.0.0.1:{}/me/party".format(web.server_port), []
 webbrowser.open = opened.append
+pack = {"file": "common-0123456789.zip", "release": "v0.9", "sha256": "0" * 64, "size": 5}
 
 
-def ask(tag, version, address=there + "/download/v0.9/"):
-    GitHub.tag = tag
-    n = news.News("", version)
-    assert n.page is None, "started from the folder: nobody is asked"
-    n = news.News(address, version)
-    while any(t is not threading.main_thread() and getattr(t, "_target", None) and t._target.__name__ == "_ask" for t in threading.enumerate()):
-        time.sleep(0.01)
+def ask(newest, version, base=there, release="0.10"):
+    """newest: the version of the newest launcher."""
+    own = {"format": 1, "release": version, "version": version, "python": "p", "base": base, "common": pack, "games": {}}
+    GitHub.there = newest and dict(own, release=release, launcher={"version": newest})
+    n = news.News(own)
+    n.wait(9)
     return n
 
 
-for tag, version, want in (("v0.10", "0.9", "0.10"), ("v0.9", "0.9", None), ("v0.8", "0.9", None), ("v1.0", "1", None), ("v1", "0.9", "1"), ("0.9.1", "0.9", "0.9.1"), ("beta", "0.9", None), (None, "0.9", None)):
-    assert ask(tag, version).newer == want, (tag, version)
-assert ask("v1", "0.9", "http://127.0.0.1:1/me/party/releases/download/v0.9/").newer is None, "no internet: no word"
+assert not news.News({}).thread, "started from the folder: nobody is asked"
+for newest, version, want in (("0.10", "0.9", "0.10"), ("0.9", "0.9", None), ("0.8", "0.9", None), ("1.0", "1", None), ("1", "0.9", "1"), ("0.9.1", "0.9", "0.9.1"), (None, "0.9", None)):
+    assert ask(newest, version).newer == want, (newest, version)
+n = ask("0.9", "0.9")
+assert n.fresh and n.list["release"] == "0.10" and not n.newer, "newer games, the same launcher"
+n = ask("1", "0.9", "http://127.0.0.1:1/me/party")
+assert n.newer is None and not n.fresh, "no internet: no word"
 w.open(door.Join(w))
-w.news = ask("v0.10", "0.9")
+w.news, w.asked = ask("0.10", "0.9"), False
 w.frame([], 1 / 60)
 assert isinstance(w.page, door.Join), "not on top of another page"
 w.open(None)
@@ -363,14 +366,14 @@ assert isinstance(w.page, news.Newer) and not opened and not good.state, "Enter 
 press("Not now")
 w.frame([], 1 / 60)
 assert w.page is None and not opened, "asked once"
-w.news = ask("v0.10", "0.9")
+w.news, w.asked = ask("0.10", "0.9"), False
 good.play()
 w.frame([], 1 / 60)
 assert w.page is None, "not while a game runs"
 run(lambda: not good.state)
 run(lambda: isinstance(w.page, news.Newer))
 press("Open download page")
-assert w.page is None and opened == [there + "/latest"]
+assert w.page is None and opened == [there + "/releases/latest"]
 web.shutdown()
 print("newer versions: it asks once, at the right moment, and opens the page of the newest release")
 

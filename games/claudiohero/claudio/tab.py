@@ -3,6 +3,7 @@
 A heard note is [start, length, pitch, strength, sure]. A tab note is [start, length, string, fret], string 0 is the thinnest.
 """
 import bisect
+import functools
 
 TUNINGS = {"Standard": [64, 59, 55, 50, 45, 40], "Drop D": [64, 59, 55, 50, 45, 38], "Half step down": [63, 58, 54, 49, 44, 39],
            "Whole step down": [62, 57, 53, 48, 43, 38]}
@@ -32,6 +33,57 @@ def time_of(beats, b):
 
 def snap(beats, t, parts):
     return max(0.0, time_of(beats, round(beat_of(beats, t) * parts) / parts)) if parts else t
+
+
+# ------------------------------------------------------------------------------------ names of chords
+CHORDS = [(name, frozenset(steps)) for name, steps in (                       # semitones above the root, the likelier name first
+    ("", (0, 4, 7)), ("m", (0, 3, 7)), ("5", (0, 7)), ("7", (0, 4, 7, 10)), ("m7", (0, 3, 7, 10)), ("maj7", (0, 4, 7, 11)),
+    ("7", (0, 4, 10)), ("m7", (0, 3, 10)), ("maj7", (0, 4, 11)), ("sus4", (0, 5, 7)), ("sus2", (0, 2, 7)), ("dim", (0, 3, 6)), ("aug", (0, 4, 8)),
+    ("m7b5", (0, 3, 6, 10)), ("dim7", (0, 3, 6, 9)), ("6", (0, 4, 7, 9)), ("m6", (0, 3, 7, 9)), ("add9", (0, 2, 4, 7)), ("madd9", (0, 2, 3, 7)),
+    ("7sus4", (0, 5, 7, 10)), ("mmaj7", (0, 3, 7, 11)), ("9", (0, 2, 4, 7, 10)), ("9", (0, 2, 4, 10)), ("m9", (0, 2, 3, 7, 10)), ("maj9", (0, 2, 4, 7, 11)))]
+
+
+@functools.lru_cache(4096)
+def chord_name(pitches):
+    """The name of these pitches (a tuple) together, or "" if they have none. C/E: the lowest note is not the root."""
+    if not pitches:
+        return ""
+    bass = min(pitches) % 12
+    found = {p % 12 for p in pitches}
+    for root in sorted(found, key=lambda p: (p - bass) % 12):                  # the lowest note is the likeliest root
+        steps = frozenset((p - root) % 12 for p in found)
+        for name, chord in CHORDS:
+            if steps == chord:
+                return NAMES[root] + name + (f"/{NAMES[bass]}" if root != bass and name != "5" else "")
+    return ""
+
+
+def chords(song):
+    """The chords of the tab: [start, end, name]. The same chord played again makes the one before longer."""
+    o = {**START, **song.get("options", {})}
+    tuning = TUNINGS[o["tuning"]]
+    heard = sorted(song["heard"].get(o["source"]) or song["heard"].get("Guitar") or [])
+    out = []
+    for g in groups(song["notes"]):
+        pitches = sorted({tuning[n[2]] + n[3] for n in g})
+        if len({p % 12 for p in pitches}) < 2:
+            continue
+        name = chord_name(tuple(pitches))
+        if not name:                                                           # the tab leaves notes out: what else was heard there?
+            t = g[0][0]
+            near = heard[bisect.bisect_left(heard, [t - 0.06]):bisect.bisect_right(heard, [t + 0.06])]
+            loud = max((n[3] for n in near), default=0)
+            more = {n[2] for n in near if n[4] >= 0.36 and n[3] >= 0.45 * loud}
+            name = chord_name(tuple(sorted(more | set(pitches)))) or "+".join(dict.fromkeys(NAMES[p % 12] for p in pitches))
+        start, end = g[0][0], max(n[0] + n[1] for n in g)
+        if out:
+            last = out[-1]
+            if last[2] == name and start - last[1] < 2:
+                last[1] = max(last[1], end)
+                continue
+            last[1] = min(last[1], start)
+        out.append([start, end, name])
+    return out
 
 
 # ------------------------------------------------------------------------------------ choosing notes

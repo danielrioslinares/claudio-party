@@ -1,55 +1,113 @@
-"""Words in Spanish and English. 'a/b' means both are accepted. Edit freely: one 'spanish=english' per item."""
-import random, unicodedata
+"""The words, sentences and questions. They are not here but in text files that anybody can extend:
 
-EASY = """sol=sun, luna=moon, casa=house, árbol=tree, flor=flower, gato=cat, perro=dog, pez=fish, pájaro=bird, coche/carro=car,
-barco=boat/ship, avión=plane/airplane, tren=train, bicicleta/bici=bicycle/bike, pelota/balón=ball, libro=book, mesa=table, silla=chair,
-cama=bed, puerta=door, ventana=window, llave=key, reloj=clock/watch, gafas=glasses, sombrero=hat, zapato=shoe, camiseta=t-shirt,
-mano=hand, ojo=eye, nariz=nose, boca=mouth, oreja=ear, corazón=heart, estrella=star, nube=cloud, lluvia=rain, montaña=mountain,
-playa=beach, manzana=apple, plátano/banana=banana, pizza=pizza, helado=ice cream, huevo=egg, queso=cheese, pan=bread, tarta/pastel=cake,
-vaso=glass, taza=cup/mug, cuchara=spoon, tijeras=scissors, lápiz=pencil, globo=balloon, regalo=gift/present, robot=robot, serpiente=snake,
-araña=spider, mariposa=butterfly, caracol=snail, pato=duck, vaca=cow, cerdo=pig, ratón=mouse, seta=mushroom, zanahoria=carrot"""
-MEDIUM = """faro=lighthouse, castillo=castle, puente=bridge, volcán=volcano, isla=island, desierto=desert, cascada=waterfall, arcoíris=rainbow,
-paraguas=umbrella, mochila=backpack, maleta=suitcase, tienda de campaña=tent, linterna=flashlight/torch, brújula=compass, mapa=map, tesoro=treasure,
-pirata=pirate, bruja=witch, fantasma=ghost, dragón=dragon, sirena=mermaid, princesa=princess, payaso=clown, astronauta=astronaut, cohete=rocket,
-submarino=submarine, helicóptero=helicopter, tractor=tractor, ambulancia=ambulance, semáforo=traffic light, guitarra=guitar, piano=piano,
-tambor=drum, trompeta=trumpet, micrófono=microphone, cámara=camera, televisión=television/tv, ordenador/computadora=computer, teléfono=telephone/phone,
-nevera/frigorífico=fridge/refrigerator, lavadora=washing machine, ducha=shower, espejo=mirror, escalera=ladder/stairs, martillo=hammer,
-elefante=elephant, jirafa=giraffe, canguro=kangaroo, pingüino=penguin, cocodrilo=crocodile, tortuga=turtle/tortoise, pulpo=octopus,
-tiburón=shark, ballena=whale, búho=owl, murciélago=bat, erizo=hedgehog, piña=pineapple, sandía=watermelon, hamburguesa=hamburger/burger,
-palomitas=popcorn, espagueti=spaghetti, muñeco de nieve=snowman, molino=windmill, cactus=cactus, ancla=anchor, corona=crown, espada=sword"""
-HARD = """gravedad=gravity, electricidad=electricity, imán=magnet, telescopio=telescope, microscopio=microscope, laberinto=maze/labyrinth,
-eclipse=eclipse, terremoto=earthquake, tornado=tornado, contaminación=pollution, reciclaje=recycling, esqueleto=skeleton, vampiro=vampire,
-extraterrestre=alien, máquina del tiempo=time machine, sonámbulo=sleepwalker, pesadilla=nightmare, cumpleaños=birthday, boda=wedding,
-vacaciones=holidays/vacation, atasco=traffic jam, ascensor=elevator/lift, paracaídas=parachute, montaña rusa=roller coaster, noria=ferris wheel,
-ajedrez=chess, rompecabezas/puzle=puzzle/jigsaw, escondite=hide and seek, siesta=nap, hipo=hiccups, estornudo=sneeze, cosquillas=tickles,
-secreto=secret, silencio=silence, amistad=friendship, celos=jealousy, vergüenza=embarrassment/shame, resaca=hangover, dieta=diet,
-detective=detective, mago=magician/wizard, bombero=firefighter/fireman, dentista=dentist, peluquero=hairdresser/barber, camarero=waiter,
-espantapájaros=scarecrow, buzo=diver, equilibrista=tightrope walker, domador=tamer, funeral=funeral, huelga=strike, examen=exam/test,
-satélite=satellite, código de barras=barcode, contraseña=password, videollamada=video call, bola de cristal=crystal ball, hormiguero=anthill,
-telaraña=spider web/cobweb, eco=echo, sombra=shadow, marea=tide, avalancha=avalanche, camuflaje=camouflage"""
+palabras/*.txt         one file is one set of words, which the host picks in the room. How to write them: see 1-general.txt
+frases/frases.txt      strange sentences that the game gives to draw
+frases/preguntas.txt   questions for the mode "Whose is it?"
 
-SENTENCES = {
-    "es": ["Un pulpo tocando la batería", "Una abuela haciendo surf", "Un robot enamorado de una tostadora", "Un dinosaurio en el dentista",
-           "Una vaca que viaja a la Luna", "Un pingüino vendiendo helados", "Un vampiro tomando el sol", "Dos caracoles echando una carrera",
-           "Un fantasma con miedo a la oscuridad", "Un gato dando clase de matemáticas"],
-    "en": ["An octopus playing the drums", "A grandma surfing", "A robot in love with a toaster", "A dinosaur at the dentist",
-           "A cow travelling to the Moon", "A penguin selling ice cream", "A vampire sunbathing", "Two snails having a race",
-           "A ghost afraid of the dark", "A cat teaching maths"]}
+Only the host's files count: the words travel from there. New words are there as soon as a new room opens.
+"""
+import functools, pathlib, random, sys, unicodedata
+
+HERE = pathlib.Path(__file__).resolve().parent
+BESIDE = [pathlib.Path(sys.executable).parent] if getattr(sys, "frozen", False) else []        # Claudiorillo.exe also reads a folder "palabras" next to it
 
 
-def _parse(t):
-    return [tuple(s.strip().split("/") for s in item.split("=")) for item in t.replace("\n", " ").split(",")]
+def _lines(path):
+    """The lines of a text file, however Windows saved it."""
+    raw = path.read_bytes()
+    for how in ("utf-8-sig", "cp1252", "latin-1"):
+        try:
+            text = raw.decode(how)
+            break
+        except UnicodeDecodeError:
+            continue
+    return [l.strip() for l in text.splitlines() if l.strip() and not l.lstrip().startswith("#")]
 
 
-LEVELS = [_parse(EASY), _parse(MEDIUM), _parse(HARD)]
+def _pair(text):
+    """"gato = cat" -> ("gato", "cat"). Without = both are the same."""
+    a, _, b = text.partition("=")
+    return a.strip(), b.strip() or a.strip()
 
 
-def three(used):
-    """One easy, one medium and one hard word not used yet in this game."""
-    out = []
-    for lv in LEVELS:
-        free = [w for w in lv if w[0][0] not in used] or lv
-        out.append(random.choice(free))
+def _options(text):
+    return [s.strip() for s in text.split("/") if s.strip()]
+
+
+def read(path):
+    """One set: its name in both languages, and its words as (Spanish answers, English answers, hint, kind, level 0 to 2)."""
+    name, kind, words = None, ("", ""), []
+    for line in _lines(path):
+        if line.startswith("["):
+            kind = _pair(line.strip("[] "))
+        elif name is None and line.lower().startswith(("nombre:", "name:")):
+            name = _pair(line.partition(":")[2])
+        else:
+            level = min(2, len(line) - len(line.lstrip("*")))
+            left, _, rest = line.lstrip("* ").partition("=")
+            word, _, note = left.partition(":")
+            english, _, note2 = rest.partition(":")
+            es = _options(word)
+            if es:
+                words.append((es, _options(english) or es, (note or note2).strip()[:90], kind, level))
+    return dict(es=(name or ("",))[0] or path.stem, en=(name or ("", ""))[1] or path.stem, words=words)
+
+
+@functools.lru_cache(1)
+def sets():
+    """{name of the file: set}, in the order of the names. A set without words does not count."""
+    out = {}
+    for path in sorted((p for d in [HERE, *BESIDE] for p in (d / "palabras").glob("*.txt")), key=lambda p: p.name):
+        try:
+            s = read(path)
+        except OSError:
+            continue
+        if s["words"]:
+            out[path.stem] = s
+    return out
+
+
+@functools.lru_cache(4)
+def pairs(name):
+    """Sentences or questions as (Spanish, English)."""
+    return [_pair(l) for l in _lines(HERE / "frases" / (name + ".txt"))]
+
+
+def chosen(ids):
+    return [sets()[i] for i in ids if i in sets()] or list(sets().values())[:1]
+
+
+def _free(words, used):
+    return [w for w in words if w[0][0] not in used]
+
+
+def three(ids, used):
+    """One easy, one medium and one hard word not used yet in this game. Every set gets its turn, however many words it has."""
+    out, mine = [], chosen(ids)
+    for level in range(3):
+        for s in random.sample(mine, len(mine)) * 2:
+            pool = [w for w in s["words"] if w not in out]
+            free = _free([w for w in pool if w[4] == level], used) or _free(pool, used)
+            if free:
+                break
+        out.append(random.choice(free or pool or s["words"]))
+    return out
+
+
+def one(ids, used, hardest=1):
+    """A word for everybody, easy or medium."""
+    pool = [w for w in random.choice(chosen(ids))["words"] if w[4] <= hardest]
+    return random.choice(_free(pool, used) or pool or chosen(ids)[0]["words"])
+
+
+def some(name, n, used):
+    """n sentences or questions that have not come up yet, and remembers them."""
+    free = [p for p in pairs(name) if p not in used]
+    if len(free) < n:
+        used.clear()
+        free = pairs(name)
+    out = random.sample(free, min(n, len(free)))
+    used.update(out)
     return out
 
 
@@ -70,3 +128,12 @@ def near(a, b):
     while i < min(len(a), len(b)) and a[i] == b[i]:
         i += 1
     return a[i + 1:] == b[i + 1:] or a[i:] == b[i + 1:] or a[i + 1:] == b[i:]
+
+
+def right(text, word):
+    """Is this the word, in either language?"""
+    return norm(text) in {norm(x) for lang in word[:2] for x in lang}
+
+
+def almost(text, word):
+    return any(near(norm(text), norm(x)) for lang in word[:2] for x in lang)

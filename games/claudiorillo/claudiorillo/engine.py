@@ -137,15 +137,25 @@ def mirror(x, y, sym):
 class Ink:
     """Paint being laid down. Grows point by point, so a live stroke and its replay give the same pixels."""
 
-    def __init__(self, tool, size, c, sym="none", seed=0):
+    def __init__(self, tool, size, c, sym="none", seed=0, pts=None):
+        """pts: all the points it will go through, if they are known. Then only that piece of the canvas is needed, which is much faster."""
         self.tool, self.size, self.c, self.sym = tool, max(1, float(size)), tuple(c), sym
-        self.buf = new_surface((*self.c, 0))
+        q = pg.Rect(0, 0, CW, CH)
+        if pts and sym == "none":
+            m = self.size / 2 + 5
+            x0, y0 = min(p[0] for p in pts) - m, min(p[1] for p in pts) - m
+            q = pg.Rect(math.floor(x0), math.floor(y0), math.ceil(max(p[0] for p in pts) + m - x0) + 1, math.ceil(max(p[1] for p in pts) + m - y0) + 1).clip(q)
+        self.area = q if q.w and q.h else pg.Rect(0, 0, 1, 1)
+        self.buf = pg.Surface(self.area.size, pg.SRCALPHA, 32)
+        self.buf.fill((*self.c, 0))
         self.box = None
         self.last = None
         self.rest = 0.0
         self.rng = random.Random(seed)
 
     def _grow(self, r):
+        """r: what changed on the piece of canvas."""
+        r = r.move(self.area.topleft)
         self.box = r if self.box is None else self.box.union(r)
 
     def dab(self, x, y, tool=None, size=None):
@@ -154,39 +164,56 @@ class Ink:
         x, y = round(x * 4), round(y * 4)
         t = _tip(tool, size, x % 4, y % 4, self.c)
         n = t.get_width() // 2
-        self._grow(self.buf.blit(t, (x // 4 - n, y // 4 - n), special_flags=pg.BLEND_RGBA_MAX))
+        self._grow(self.buf.blit(t, (x // 4 - n - self.area.x, y // 4 - n - self.area.y), special_flags=pg.BLEND_RGBA_MAX))
 
-    def _put(self, x, y):
-        if self.tool == "spray":
-            for _ in range(int(3 + self.size * .22)):
-                a, r = self.rng.random() * math.tau, self.size / 2 * math.sqrt(self.rng.random())
-                d = 1.6 + self.rng.random() * 1.4
-                for mx, my in mirror(x + r * math.cos(a), y + r * math.sin(a), self.sym):
-                    self.dab(mx, my, "marker", round(d, 1))
-        else:
-            for mx, my in mirror(x, y, self.sym):
-                self.dab(mx, my)
+    def _dabs(self, p):
+        """Many dabs at once. p: numbers (n, 2)"""
+        if self.sym != "none":
+            p = np.array([q for x, y in p.tolist() for q in mirror(x, y, self.sym)])
+        q = np.rint(p * 4).astype(np.int64)
+        f, at = (q & 3) @ (4, 1), q >> 2
+        tips = {i: _tip(self.tool, self.size, i >> 2, i & 3, self.c) for i in np.unique(f).tolist()}
+        w = next(iter(tips.values())).get_width()
+        at = at - w // 2 - self.area.topleft
+        self.buf.blits([(tips[i], xy, None, pg.BLEND_RGBA_MAX) for i, xy in zip(f.tolist(), map(tuple, at.tolist()))], False)
+        x, y = at.min(0).tolist()
+        X, Y = at.max(0).tolist()
+        self._grow(pg.Rect(x, y, X - x + w, Y - y + w).clip(self.buf.get_rect()))
+
+    def _mist(self, x, y):
+        for _ in range(int(3 + self.size * .22)):
+            a, r = self.rng.random() * math.tau, self.size / 2 * math.sqrt(self.rng.random())
+            d = 1.6 + self.rng.random() * 1.4
+            for mx, my in mirror(x + r * math.cos(a), y + r * math.sin(a), self.sym):
+                self.dab(mx, my, "marker", round(d, 1))
 
     def extend(self, pts):
+        """Dabs at the same distance from each other, all along the way."""
+        if not len(pts):
+            return
         step = max(1.0, self.size * (.18 if self.tool == "spray" else .09))
-        for p in pts:
-            if self.last is None:
-                self._put(*p)
-            else:
-                (x0, y0), (x1, y1) = self.last, p
-                d = math.hypot(x1 - x0, y1 - y0)
-                k = step - self.rest
-                while k <= d:
-                    self._put(x0 + (x1 - x0) * k / d, y0 + (y1 - y0) * k / d)
-                    k += step
-                self.rest = d - (k - step)
-            self.last = tuple(p)
+        p = np.array(([] if self.last is None else [self.last]) + [tuple(q) for q in pts], np.float64)
+        d = p[1:] - p[:-1]
+        far = np.concatenate([[0], np.cumsum(np.sqrt(d[:, 0] * d[:, 0] + d[:, 1] * d[:, 1]))])
+        n = int((far[-1] + self.rest) // step)
+        s = step * np.arange(1, n + 1) - self.rest
+        i = np.clip(np.searchsorted(far, s) - 1, 0, max(0, len(d) - 1))
+        out = p[i] + d[i] * ((s - far[i]) / (far[i + 1] - far[i]))[:, None] if n else p[:0]
+        if self.last is None:
+            out = np.concatenate([p[:1], out])
+        self.rest = far[-1] + self.rest - n * step
+        self.last = tuple(pts[-1])
+        if self.tool == "spray":
+            for x, y in out.tolist():
+                self._mist(x, y)
+        elif len(out):
+            self._dabs(out)
 
     def polygon(self, pts):
         for i in range(len(mirror(0, 0, self.sym))):
             q = [mirror(x, y, self.sym)[i] for x, y in pts]
             if len(q) > 2:
-                self._grow(pg.draw.polygon(self.buf, (*self.c, 255), q))
+                self._grow(pg.draw.polygon(self.buf, (*self.c, 255), [(x - self.area.x, y - self.area.y) for x, y in q]))
 
 
 def dilate(m, n=1):
@@ -280,14 +307,21 @@ class Doc:
     def __init__(self):
         self.ops, self.redo_ops, self.snaps = [], [], []
         self.version = 0
+        self.ground = None       # what lies under the drawing: the work of somebody else, which neither undo nor "clear all" takes away
         self._blank()
 
     def _blank(self):
-        self.layers = [Layer(0, new_surface((255, 255, 255, 255)))]
-        self.nid = 1
+        self.layers = [l.copy() for l in self.ground[0]] if self.ground else [Layer(0, new_surface((255, 255, 255, 255)))]
+        self.nid = self.ground[1] if self.ground else 1
         self.sel = None          # boolean array, or None when everything is selected
         self.selref = None       # colour the magic wand picked
         self._selsurf = None
+
+    def settle(self):
+        """All that is drawn so far becomes the ground."""
+        self.ground = ([l.copy() for l in self.layers], self.nid)
+        self.ops, self.redo_ops, self.snaps = [], [], []
+        self.sel = self.selref = self._selsurf = None
 
     # -- history
     def push(self, op):
@@ -389,11 +423,11 @@ class Doc:
     def lay(self, l, ink, a=255, erase=False, textured=False):
         if ink.box is None:
             return
-        r = ink.box.clip((0, 0, CW, CH))
+        r = ink.box.clip(ink.area)
         if not r.w or not r.h:
             return
         base = l.id == 0
-        t = ink.buf.subsurface(r).copy()
+        t = ink.buf.subsurface(r.move(-ink.area.x, -ink.area.y)).copy()
         if erase:
             t.fill((*WHITE, 255) if base else (0, 0, 0, 255), special_flags=pg.BLEND_RGBA_MULT)
             if base:
@@ -416,7 +450,7 @@ class Doc:
         t = o["t"]
         l = self.layer(o.get("l", 0))
         if t == "stroke":
-            ink = Ink(o["tool"], o["s"], o["c"], o.get("sym", "none"), o.get("seed", 0))
+            ink = Ink(o["tool"], o["s"], o["c"], o.get("sym", "none"), o.get("seed", 0), o["pts"])
             ink.extend(o["pts"])
             self.lay_stroke(l, ink, o)
         elif t == "shape":
@@ -424,12 +458,12 @@ class Doc:
             sym = o.get("sym", "none")
             f = o["fill"] if closed else 0
             if f:
-                ink = Ink("marker", 2, o["c"] if f == 1 else o["c2"], sym)
+                ink = Ink("marker", 2, o["c"] if f == 1 else o["c2"], sym, 0, p)
                 ink.polygon(p)
                 ink.extend(list(p) + [p[0]])
                 self.lay(l, ink, o["a"])
             if f != 1:
-                ink = Ink("marker", o["s"], o["c"], sym)
+                ink = Ink("marker", o["s"], o["c"], sym, 0, p)
                 ink.extend(list(p) + ([p[0]] if closed else []))
                 self.lay(l, ink, o["a"])
         elif t == "stamp":

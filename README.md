@@ -8,11 +8,11 @@ Five games in one window. Sign in with a name and a picture, choose a game, play
 | Claudio Hero | Turns any song into a guitar tab and helps you learn it | you and your guitar |
 | ClaudioWars | A shooter seen from above, in the dark, played by ear | 1 or 2, online |
 | Claudiorillo | Draw and guess, or pass a sentence around | 2 to 10, online |
-| Cluno | A card game where cheating is allowed, as long as nobody sees it | 2 to 32, online |
+| Cluno | A card game where cheating is allowed, as long as nobody sees it | 2 to 8, online |
 
 ## Play
 
-Download the newest `ClaudioParty-….exe` under **Releases** and double-click it, on any Windows PC. Nothing is installed. Windows may warn that it does not know the program, because it is not signed. The .zip files next to it are not needed: the launcher downloads each game by itself the first time you play it. When there is a newer version, it says so and opens this page for you.
+Download the newest `ClaudioParty-….exe` under **Releases** and double-click it, on any Windows PC. Nothing is installed. Windows may warn that it does not know the program, because it is not signed. The .zip files next to it are not needed: the launcher downloads each game by itself the first time you play it. New versions of the games arrive by themselves. When there is a newer launcher, it says so and opens this page for you.
 
 | Game | Downloads the first time |
 | --- | --- |
@@ -20,7 +20,7 @@ Download the newest `ClaudioParty-….exe` under **Releases** and double-click i
 | ClaudioWars | 80 MB, most of it is the Godot engine |
 | Claudio Hero | about 250 MB, most of it is PyTorch. It takes 800 MB on the disk |
 
-For a PC without internet, put the .zip files of the release next to the .exe. That works for all games but Claudio Hero, and ClaudioWars also needs [this file](https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip).
+For a PC without internet, put everything from the folder `dist` next to the .exe. That works for all games but Claudio Hero, and ClaudioWars also needs [this file](https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip).
 
 ## Play online
 

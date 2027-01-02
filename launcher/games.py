@@ -40,20 +40,31 @@ class Game:
     def __init__(self, file):
         self.folder, data = file.parent, json.loads(file.read_text("utf-8"))
         self.id, self.name, self.about, self.players = self.folder.name, data["name"], data["about"], data["players"]
-        self.pack = PACKS.get("games", {}).get(self.id)
+        self.pack = self.common = self.news = None               # news: knows the newest list, if the games are downloaded
         self.order, self.colour, self.online = data["order"], tuple(data["colour"]), data.get("online", False)
         self.picture, self.focus = self.folder / data["picture"], data["focus"]
-        if self.pack:
-            self.folder = start.HOME / "games" / self.pack["file"][:-len(".zip")]
         self.how, self.home, self.told = data["start"], data.get("home"), data.get("told")
         self.state, self.doing, self.process, self.problem, self.began = "", "", None, "", 0.0          # state: "", "starting" or "playing"
         self.log = start.HOME / (self.id + ".log")
         self.who, self.more = None, {}
         self.share, self.stopped = None, False                   # share: how much of a download is done, 0 to 1, or None
+        if PACKS:
+            self.take(PACKS)
+
+    def take(self, there):
+        """there: a list of what is where, see news.py. A game that it doesn't know stays as it was."""
+        pack = there.get("games", {}).get(self.id)
+        if not pack or self.state == "playing":
+            return
+        self.pack, self.folder = pack, start.HOME / "games" / pack["file"][:-len(".zip")]
+        data = pack.get("game", {})                              # its game.json. The picture, the colour and the order are those of the launcher
+        self.name, self.about, self.players = (data.get(k, getattr(self, k)) for k in ("name", "about", "players"))
+        self.online, self.how, self.home, self.told = data.get("online", self.online), data.get("start", self.how), data.get("home", self.home), data.get("told", self.told)
+        self.common = None if "godot" in self.how else there["common"]
 
     def missing(self):
         """How many bytes have to be downloaded before the game can start."""
-        size = self.pack["size"] if self.pack and not self.folder.exists() and not fetch.near(self.pack["file"]) else 0
+        size = sum(p["size"] for p in (self.pack, self.common) if p and not self._place(p).exists() and not fetch.near(p["file"]))
         return size + (GODOT["size"] if "godot" in self.how and not self._find_engine() and not fetch.near(GODOT["url"].split("/")[-1]) else 0)
 
     def cancel(self):
@@ -96,8 +107,13 @@ class Game:
 
     def _start(self):
         try:
-            if self.pack and not self.folder.exists():
-                self._install()
+            if self.pack:
+                if self.news:
+                    self.news.wait(5)                            # the friends have the newest version too
+                    self.take(self.news.list)
+                self.folder = self._install(self.pack, "the game")
+                if self.common:
+                    self.more["CLAUDIO_COMMON"] = str(self._install(self.common, "the shared code"))
                 self.doing = "Starting"
             self.began = time.time()
             more = dict(self.more, **{self.home["variable"]: str(user_folder(self.home["folder"]))} if self.home else {})
@@ -158,17 +174,31 @@ class Game:
         if self.stopped:
             raise fetch.Stopped
 
-    def _install(self):
-        self.folder.parent.mkdir(parents=True, exist_ok=True)
-        self._get(PACKS["address"] + self.pack["file"], self.pack["size"], self.pack["sha256"], self.folder, "the game")
-        for old in self.folder.parent.glob(self.id + "-*"):      # versions that nobody needs any more
-            if old != self.folder:
-                away = old.with_name("old-" + old.name)
-                try:
-                    os.rename(str(old), str(away))               # not while somebody plays it
-                    shutil.rmtree(str(away), ignore_errors=True)
-                except OSError:
-                    pass
+    @staticmethod
+    def _place(pack):
+        return start.HOME / "games" / pack["file"][:-len(".zip")]
+
+    def _install(self, pack, what):
+        """Downloads a pack if it is not here, and returns its folder. If that does not work, an older one is better than nothing."""
+        place = self._place(pack)
+        if place.exists():
+            return place
+        place.parent.mkdir(parents=True, exist_ok=True)
+        before = sorted(place.parent.glob(place.name.split("-")[0] + "-" + "[0-9a-f]" * 10), key=lambda f: f.stat().st_mtime)
+        try:
+            self._get("{}/releases/download/{}/{}".format(PACKS.get("base", ""), pack["release"], pack["file"]), pack["size"], pack["sha256"], place, what)
+        except OSError:
+            if before:
+                return before[-1]
+            raise
+        for old in before:                                       # versions that nobody needs any more
+            away = old.with_name("old-" + old.name)
+            try:
+                os.rename(str(old), str(away))                   # not while somebody plays it
+                shutil.rmtree(str(away), ignore_errors=True)
+            except OSError:
+                pass
+        return place
 
     def _find_engine(self):
         if os.environ.get("CLAUDIO_GODOT"):                      # on other systems

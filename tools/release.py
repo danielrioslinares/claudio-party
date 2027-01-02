@@ -1,10 +1,12 @@
 """What the buttons of "Release tool.pyw" do with Git and GitHub. No window here, only the standard library."""
+import hashlib
 import json
 import os
 import pathlib
 import re
 import shutil
 import subprocess
+import time
 import sys
 import urllib.error
 import urllib.parse
@@ -81,7 +83,7 @@ class Releases:
             if error.code == 404 and missing:
                 return None
             if error.code in (401, 403, 404):
-                raise Problem("GitHub does not let this sign-in make a release (error {}).".format(error.code))
+                raise Problem("GitHub does not let this sign-in change releases (error {}).".format(error.code))
             raise Problem("GitHub answered with error {}: {}".format(error.code, error.read().decode("utf-8", "replace")[:300]))
         except OSError as error:
             raise Problem("The connection to GitHub broke off: {}".format(getattr(error, "reason", error)))
@@ -105,6 +107,8 @@ class Releases:
     def publish(self, tag, title, text, files):
         """Makes the release, or adds to the one that is there. Nobody sees a new one before its files are in it. Returns its page."""
         there = self.ask("GET", "{}{}/releases/tags/{}".format(self.API, self.place, tag), missing=True)
+        if not there:                                        # nobody sees it yet: an upload that was interrupted
+            there = next((r for r in self.ask("GET", "{}{}/releases?per_page=100".format(self.API, self.place)) if r["draft"] and r["tag_name"] == tag), None)
         release = there or self.ask("POST", "{}{}/releases".format(self.API, self.place), {"tag_name": tag, "name": title, "body": text, "draft": True})
         try:
             for file in files:
@@ -118,6 +122,66 @@ class Releases:
                     pass
             raise
         return done["html_url"]
+
+    def all(self):
+        """Every release, the newest first, as (what GitHub says, its size in bytes). Drafts too: uploads that broke off."""
+        found = self.ask("GET", "{}{}/releases?per_page=100".format(self.API, self.place))
+        return [(r, sum(a["size"] for a in r["assets"])) for r in found]
+
+    def newest(self, found):
+        """(the release that friends see first, its list of what is where). The list is empty for versions before 0.4."""
+        release = next((r for r, _ in found if not r["draft"] and not r["prerelease"]), None)
+        if not release or not any(a["name"] == portable.LIST for a in release["assets"]):
+            return release, {}
+        data = portable.ask("{}/releases/download/{}/{}".format(portable.repository(), release["tag_name"], portable.LIST))
+        if not data:
+            raise Problem("The list of games in {} can't be read, so it is not clear what is still needed. Nothing was deleted.".format(release["tag_name"]))
+        return release, json.loads(data.decode("utf-8"))
+
+    @staticmethod
+    def packs(there):
+        """The entries of a list, all in one: the launcher, the shared code and the games."""
+        return [there[k] for k in ("launcher", "common") if k in there] + list(there.get("games", {}).values())
+
+    def remove(self, ids):
+        """Deletes releases for good. What the newest one still needs from them moves there before. Their tags stay. Returns the bytes that are free."""
+        found = self.all()
+        newest, there = self.newest(found)
+        gone = [(r, size) for r, size in found if r["id"] in ids]
+        if newest and newest["id"] in ids:
+            raise Problem("{} is the newest release. Friends download from it, so it stays.".format(newest["tag_name"]))
+        tags, kept = {r["tag_name"] for r, _ in gone if not r["draft"]}, {}
+        for r, _ in found:
+            if r["id"] not in ids and not r["draft"]:
+                for a in r["assets"]:
+                    kept.setdefault((a["name"], a.get("digest")), r["tag_name"])
+        moved = [p for p in self.packs(there) if p["release"] in tags]
+        for pack in moved:
+            place = kept.get((pack["file"], "sha256:" + pack["sha256"]))
+            if not place:
+                file = portable.DIST / pack["file"]
+                if not file.exists() or hashlib.sha256(file.read_bytes()).hexdigest() != pack["sha256"]:
+                    self.say("\nGetting {} from {}.".format(pack["file"], pack["release"]))
+                    data = portable.ask("{}/releases/download/{}/{}".format(portable.repository(), pack["release"], pack["file"])) or b""
+                    if hashlib.sha256(data).hexdigest() != pack["sha256"]:
+                        raise Problem("{} did not arrive complete from GitHub. Nothing was deleted. Try again.".format(pack["file"]))
+                    portable.DIST.mkdir(exist_ok=True)
+                    portable.save(file, data)
+                self.upload(newest, file)
+                place = newest["tag_name"]
+            pack["release"] = place
+        if moved:
+            portable.DIST.mkdir(exist_ok=True)
+            portable.save(portable.DIST / portable.LIST, json.dumps(there, indent=1).encode("utf-8"))
+            self.upload(newest, portable.DIST / portable.LIST)
+            now = {a["name"]: a.get("digest") for a in next(r for r, _ in self.all() if r["id"] == newest["id"])["assets"]}
+            right = "sha256:" + hashlib.sha256((portable.DIST / portable.LIST).read_bytes()).hexdigest()
+            if now.get(portable.LIST) != right or any(now.get(p["file"]) != "sha256:" + p["sha256"] for p in moved if p["release"] == newest["tag_name"]):
+                raise Problem("The games did not arrive in {} as they should. Nothing was deleted. Try again.".format(newest["tag_name"]))
+        for r, size in gone:
+            self.ask("DELETE", "{}{}/releases/{}".format(self.API, self.place, r["id"]))
+            self.say("\nDeleted {} ({:.0f} MB).".format(r["tag_name"] if not r["draft"] else "the unfinished " + r["tag_name"], size / 1e6))
+        return sum(size for _, size in gone)
 
     def private(self):
         """Whether only some people can see the repository. Then nobody else can download a game."""
@@ -273,7 +337,7 @@ class Repository:
         tag = "v" + portable.version()
         there = self.run("rev-list", "-n", "1", tag, quiet=True, check=False)
         if there and there != self.run("rev-parse", "HEAD", quiet=True):
-            raise Problem("Version {} was published before, from older files. Raise VERSION in launcher\\__init__.py, add it to CHANGELOG.md, and commit.".format(portable.version()))
+            raise Problem("Version {} was marked before, from older files. Add a heading with the next number on top of CHANGELOG.md, like ## 0.5, with what is new below it, and commit.".format(portable.version()))
         return tag
 
     def key(self, address):
@@ -286,6 +350,28 @@ class Repository:
         kept = quiet([self.git, "credential", "fill"], "protocol=https\nhost=github.com\npath={}\n\n".format(address[len("https://github.com/"):]))
         found = re.search(r"^password=(.+)$", kept, re.M)
         return found.group(1).strip() if found else self.gh and quiet([self.gh, "auth", "token"]) or None
+
+    def releases(self):
+        address = github(self.run("config", "--get", "remote.origin.url", quiet=True))
+        return Releases(address, self.key(address), self.say)
+
+    def check(self, base, number=None):
+        """Downloads the list like a friend, without a sign-in, and looks whether everything that it names is there."""
+        for attempt in range(5):
+            there = json.loads((portable.ask(base + "/releases/latest/download/" + portable.LIST) or b"{}").decode("utf-8"))
+            if there.get("release") == (number or portable.version()):
+                found = portable.published(base)[0]
+                packs = [there["launcher"], there["common"]] + list(there["games"].values())
+                missing = [p["file"] for p in packs if found.get(p["file"], {}).get("sha256") != p["sha256"]]
+                if not missing:
+                    self.say("\nChecked without your sign-in: friends can download the launcher and all games.")
+                    return
+            else:
+                missing = [portable.LIST]
+            time.sleep(self.WAIT)
+        self.say("\nATTENTION: the release is there, but friends can't download this yet: {}. Look at the release on GitHub, or publish again.".format(", ".join(missing)))
+
+    WAIT = 3
 
     def publish(self, text, files):
         """Marks this version and makes a release with these files. Returns (its page, None), or (a page to do it by hand, why).
@@ -305,6 +391,8 @@ class Repository:
             releases = Releases(address, key, self.say)
             page = releases.publish(tag, title, text or title, files)
             self.hidden = releases.private()
+            if not self.hidden:
+                self.check(address[:-len(".git")])
             return page, None
         except Problem as problem:
             return "{}/releases/new?{}".format(address[:-len(".git")], urllib.parse.urlencode({"tag": tag, "title": title, "body": text[:3000]})), str(problem)

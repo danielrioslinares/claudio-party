@@ -45,7 +45,10 @@ class Window:
         self.running, self.full, self.away, self.fresh, self.pressed, self.known = True, False, False, True, "", None
         self.mouse, self.over, self.stick, self.pads = (-1, -1), None, 0, {}
         self.clock, self.hours, self.page, self.behind, self.pictures = pg.time.Clock(), Hours(), None, None, {}
-        self.profile, self.news = profile.current(), news.News()
+        self.profile, self.news, self.asked = profile.current(), news.News(), False
+        for g in games:
+            g.news = self.news
+            g.take(self.news.list)
         self.fit()
         if not self.profile:
             self.open(door.Who(self) if profile.everybody() else door.Edit(self))
@@ -439,9 +442,14 @@ class Window:
             self.handle(e)
         self.follow()
         self.hours.look(self.games)
-        if self.news and self.news.newer and not self.page and not self.away and not any(g.state for g in self.games):
+        if self.news.fresh:                                      # the newest list has arrived
+            self.news.fresh, self.known, self.fresh = False, None, True
+            for g in self.games:
+                if not g.state:
+                    g.take(self.news.list)
+        if self.news.newer and not self.asked and not self.page and not self.away and not any(g.state for g in self.games):
             self.open(news.Newer(self, self.news))               # once, and never on top of something else
-            self.news = None
+            self.asked = True
         self.fresh |= bool(self.page and self.page.tick(seconds))
         for n in range(len(self.room)):
             goal = float(n == self.at)

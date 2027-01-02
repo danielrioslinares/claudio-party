@@ -1,6 +1,6 @@
 # Claudiorillo
 
-Juego de dibujar y adivinar, en español e inglés. *English below.*
+Juego de dibujar, adivinar y mentir con amigos, en español e inglés. *English below.*
 
 ## Jugar
 
@@ -12,6 +12,36 @@ Juego de dibujar y adivinar, en español e inglés. *English below.*
 
 Si Windows pregunta por el cortafuegos, el anfitrión debe permitir el acceso.
 Para probarlo a solas, abre `Jugar.bat` varias veces: cada ventana es un jugador distinto.
+
+## Modos
+
+El anfitrión elige el modo en la sala. Cada uno enseña cuántos jugadores necesita y cuánto dura como mucho.
+
+| Modo | Qué se hace | Desde |
+| --- | --- | --- |
+| Dibuja y adivina | Uno dibuja una palabra y los demás la escriben | 2 |
+| Frase rota | Frase, dibujo, frase... a ver qué queda al final. Pasa por 3, 5 o 7 personas | 3 |
+| Fotocopia | Ves un dibujo 8 segundos y lo copias de memoria | 3 |
+| Monstruo | Dibujas cabeza, cuerpo o piernas sin ver el resto | 2 |
+| Título falso | Inventas un título que engañe a los demás | 3 |
+| ¿De quién es? | Todos responden a una pregunta con un dibujo, y hay que adivinar de quién es cada uno | 3 |
+| El topo | Dibujáis juntos una palabra, pero uno no sabe cuál es | 4 |
+| Dibujos animados | Dibujas el fotograma siguiente. Se guarda como GIF | 2 |
+| Cuento | Sigues un cuento del que solo ves la última frase | 2 |
+| A varias manos | Todos añaden algo al mismo dibujo | 2 |
+| Popurrí | Cada ronda, otro modo | 3 |
+
+Dibujos animados, Cuento y A varias manos no dan puntos, solo estrellas. Un **giro** cambia cómo se dibuja: a ciegas, de un trazo, con tres colores o en espejo.
+
+## Añadir palabras
+
+Los grupos de palabras están en la carpeta `claudiorillo/palabras`, un archivo `.txt` por grupo. Ahora hay uno, `1-general`. Ábrelo con el Bloc de notas.
+
+- **Una palabra más:** escribe una línea más y guarda. Vale en cuanto abras otra sala.
+- **Un grupo nuevo:** copia un archivo, cámbiale el nombre y la línea `Nombre:`. Con dos o más, el anfitrión elige en la sala.
+- Dentro de `1-general.txt` se explica cómo poner la dificultad, otras respuestas que también valen, una pista y la traducción.
+
+Las frases raras y las preguntas del juego están en `claudiorillo/frases`. Solo cuentan los archivos del anfitrión.
 
 ## Jugar por internet
 
@@ -39,8 +69,7 @@ Rueda: tamaño · Botón derecho: segundo color · Mayús: recto o regular · Ct
 
 ## Otras cosas
 
-- **Palabras:** están en `claudiorillo/words.py`, en formato `español=inglés`.
-- **Sin Python:** `Crear_exe.bat` genera `dist/Claudiorillo.exe` para tus amigos.
+- **Sin Python:** `Crear_exe.bat` genera `dist/Claudiorillo.exe` para tus amigos. Ese archivo también lee una carpeta `palabras` que esté a su lado.
 - **Servidor sin ventana:** `python -m claudiorillo.net --name "Mi sala"`. El primero en entrar es el anfitrión.
 - **Hablar:** el micrófono se abre en cuanto hay otra persona en la sala. F4 lo apaga y enciende, F5 calla a los demás. Quien habla tiene un anillo verde. Mejor con auriculares.
 - **Voz de las frases:** usa las voces instaladas en Windows. Si no suena en un idioma, añade su voz en Configuración > Hora e idioma > Voz.
@@ -52,6 +81,8 @@ Rueda: tamaño · Botón derecho: segundo color · Mayús: recto o regular · Ct
 
 Open it from `Claudio Party.pyw`, two folders up. Or alone: double-click `Jugar.bat` (needs Python 3.10+ and, the first time, internet). Switch to EN at the top right.
 Host a room and share its address, or join with the address of the host. Rooms on your network appear by themselves.
+The host picks one of eleven modes in the room, its settings and a twist.
+Words: one `.txt` in `claudiorillo/palabras` is one set of words, one word in each line. `1-general.txt` explains how to write them. A new file is a new set.
 Over the internet, the game asks your router to open the port. If that fails, forward **TCP 47800** by hand, the same for all games of Claudio Party. Behind CG-NAT, everyone installs Tailscale and uses the host's `100.x.x.x` address.
 The microphone opens as soon as somebody else is in the room. F4 turns it off and on, F5 the voices of the others. Use headphones.
 To change a colour: press **X** and click it, or select with **W** / **U** and press **Change colour**.

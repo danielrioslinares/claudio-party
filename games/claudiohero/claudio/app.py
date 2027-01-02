@@ -22,6 +22,7 @@ from .sound import RATE, Player
 BG, PANEL, LINE, DIM, SOFT, TEXT = (22, 24, 28), (36, 40, 47), (62, 68, 78), (110, 118, 130), (165, 172, 184), (240, 242, 245)
 STRINGS = [(245, 205, 80), (240, 140, 75), (105, 205, 140), (95, 180, 230), (225, 145, 200), (225, 215, 200)]          # thin to thick
 BALL, LOOP, BAD, GOOD = (255, 255, 255), (60, 84, 120), (255, 120, 105), (120, 220, 150)
+CHORD = (176, 156, 255)
 KINDS = (".mp3", ".wav", ".flac", ".ogg")
 SPEEDS = [k / 100 for k in range(25, 155, 5)]
 GUITAR = (("off", 0.0), ("quiet", 0.3), ("full", 1.0))
@@ -304,6 +305,7 @@ class Stage:
         with p.lock:
             p.beats = np.asarray(s["beats"], float)
             p.notes = [(n[0], n[1], self.tuning[n[2]] + n[3]) for n in s["notes"]]
+        self.chords = tab.chords(s)
         land = []                                                               # (time, string)
         for g in tab.groups(s["notes"], 0.03):
             land.append((g[0][0], min(n[2] for n in g)))
@@ -581,6 +583,7 @@ class Stage:
         self.w, self.h = w, h
         self.map = Rect(12, 62, w - 24, 46)
         self.ruler = Rect(0, 118, w, 26)
+        self.strip = Rect(0, 148, w, 32)                                        # the chords, above the strings
         self.lanes = Rect(0, 200, w, max(180, h - 200 - 118))
         self.lane = self.lanes.height / 6
         self.head = 0.22 * w
@@ -822,6 +825,7 @@ class Stage:
             if on or n is self.picked:
                 to.rect(BALL, (x - half - 2, y - half - 2, 2 * half + 4, 2 * half + 4), 3)
             app.text(n[3], x, y, size, BG, "middle", True)
+        self._chords(now, half)
         to.line(BALL, (head, self.ruler.top), (head, self.lanes.bottom), 2)
         self._ball(now, head, half)
         to.rect(BG, (0, self.lanes.top, 34, self.lanes.height))
@@ -839,6 +843,28 @@ class Stage:
         app.text("On the beats above: drag one, click to add, right click deletes, click on a beat = the bar begins there", 12, h - 14, 11, DIM)
         if self.panel:
             self.draw_panel()
+
+    def _chords(self, now, half):
+        """A note above the strings for every chord, with its name. It is as long as the chord is played."""
+        to, r, playing = self.app.c, self.strip, self.player.playing
+        for k, (start, end, name) in enumerate(self.chords):
+            x = self.x(start) - half
+            if x > self.w:
+                break
+            room = (self.x(self.chords[k + 1][0]) - half if k + 1 < len(self.chords) else self.w * 2) - 3      # where the next one begins
+            stop = min(max(self.x(end), x + 2 * half), room)
+            if max(stop, x + 200) < 0:
+                continue
+            on = start <= now < max(end, start + 0.12)
+            colour = CHORD if on or start > now or not playing else tuple(c // 2 for c in CHORD)
+            x = max(x, min(4, stop - 2 * half))                                 # a long one keeps its name on the screen
+            size = min(18, max(10, (room - x - 10) / (0.8 * len(name))))
+            wide = max(2 * half, to.measure(name, size) + 12)
+            if stop > x + wide:
+                to.rect(tuple(c * 6 // 10 for c in colour), (x, r.top + 9, stop - x, r.height - 18))
+            to.rect(colour, (x, r.top, wide, r.height))
+            to.rect(BALL if on else BG, (x, r.top, wide, r.height), 3 if on else 2)
+            self.app.text(name, x + wide / 2, r.centery, size, BG, "middle", True)
 
     def _map(self, now):
         """The whole song: where notes are, what repeats, and where we are."""
