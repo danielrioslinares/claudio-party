@@ -467,6 +467,31 @@ class Rules(unittest.TestCase):
             t.skip()
             self.assertIsNot(r.mole, mole, "another mole each time")
 
+    def test_mole_with_three(self):
+        again = set()
+        for _ in range(40):
+            t = Table(3, mode="mole", rounds=1)
+            r, moles = t.room, {}
+
+            def act(t):
+                if r.phase == "accuse":
+                    moles[r.moles] = r.mole.id
+                    self.assertEqual(len(r.ops), 9, "three strokes each")
+            t.play(act)
+            self.assertEqual(len(moles), 3)
+            again.add(len(set(moles.values())) < 3)
+        self.assertEqual(again, {True, False}, "nobody can work out the last mole")
+        for votes, caught in ((2, True), (1, False)):          # both others have to point at the mole
+            t = Table(3, mode="mole")
+            r = t.room
+            t.on(0, "start")
+            while r.phase != "accuse":
+                t.skip()
+            a, b = [p for p in t.people if p is not r.mole]
+            t.on(a, "accuse", i=r.mole.id), t.on(b, "accuse", i=(r.mole if votes == 2 else a).id), t.on(r.mole, "accuse", i=a.id)
+            t.skip()
+            self.assertEqual(r.caught, caught)
+
     def test_medley(self):
         t = Table(4, mode="medley", rounds=5)
         r, tops = t.room, []
@@ -932,7 +957,7 @@ class Window(unittest.TestCase):
         """What the host clicks is what everybody gets, and the next room remembers it."""
         a, r = self.a, self.company("Leo", "Mia")
         cfg = lambda: self.frames(2) or r.cfg
-        for x, y, key, value in ((820 + 100, 322 + 60, "mode", "guess"),                       # The mole needs four people, but it can be chosen
+        for x, y, key, value in ((820 + 100, 322 + 60, "mode", "guess"),                       # The mole
                                  (372 + 50, 88 + 50, "mode", "guess"),
                                  (250, 464, "sets", ["1-general", "2-uno"]), (100, 464, "sets", ["2-uno"]), (100, 464, "sets", ["1-general", "2-uno"]),
                                  (250, 498, "sets", ["1-general", "2-uno", "4-tres"])):

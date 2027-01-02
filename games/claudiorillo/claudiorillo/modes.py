@@ -1,7 +1,7 @@
 """What the modes are: the order in the room, how many people they need, their settings and their turns. The host and the windows use the same."""
 
 MODES = ("guess", "broken", "photocopy", "monster", "fake", "whose", "mole", "cartoon", "tale", "hands", "medley")
-LEAST = dict(guess=2, broken=3, photocopy=3, monster=2, fake=3, whose=3, mole=4, cartoon=2, tale=2, hands=2, medley=3)
+LEAST = dict(guess=2, broken=3, photocopy=3, monster=2, fake=3, whose=3, mole=3, cartoon=2, tale=2, hands=2, medley=3)
 CHAINS = ("broken", "photocopy", "monster", "cartoon", "tale", "hands")     # something goes from person to person
 FUN = ("cartoon", "tale", "hands")                                         # stars, but no points, no winner and no ELO
 WORDS = ("guess", "mole", "medley")                                        # these use the sets of words
@@ -14,9 +14,14 @@ CFG = dict(mode="guess", rounds=3, draw=80, links=3, frames=8, still=False, alon
 
 VOICE, VOTE, RESULT = 4, 15, 6                   # seconds: a sentence aloud, about; to vote; to look at the result
 REPLAY = 2                                       # a drawing takes this to appear, however many strokes it has
-STROKE, LAPS, MOLES = 10, 2, 3                   # The mole: seconds for a stroke, strokes each, words in a round
+STROKE, MOLES = 10, 3                            # The mole: seconds for a stroke, words in a round
 SKETCH, NAMING = 90, 10                          # Whose is it? and Fake title: to draw, and to put a name on each drawing
 INVENT, BELIEVE, TRUTH = 30, 20, 9               # Fake title
+
+
+def laps(n):
+    """The mole: strokes for each of n people in a word. Three people get one more, or the drawing would have only six."""
+    return 3 if n < 4 else 2
 
 
 def step(kind, task, secs, look=0):
@@ -50,7 +55,7 @@ def seconds(mode, cfg, n):
     if mode == "whose":
         return (SKETCH if cfg["start"] != "free" else 300) + naming(n) + 5 * n
     if mode == "mole":
-        return MOLES * (n * LAPS * STROKE + 20 + 15 + 8)
+        return MOLES * (n * laps(n) * STROKE + 20 + 15 + 8)
     if mode == "medley":
         others = [m for m in MODES if m not in FUN and m != "medley" and LEAST[m] <= n]
         return sum(seconds(m, cfg, n) for m in others) / max(1, len(others))

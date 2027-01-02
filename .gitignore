@@ -25,3 +25,4 @@ dist/
 *.spec
 __pycache__/
 *.pyc
+/games/cluno/android/out/

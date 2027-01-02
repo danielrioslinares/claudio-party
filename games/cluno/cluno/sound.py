@@ -1,11 +1,13 @@
 """The sounds: short and soft, like paper and a wooden table. They are computed here when the game starts, so there are no
-files and no licences. SDL3 plays them (common/sdl3.py, as for the voice chat). Without it or without a sound card: silence.
+files and no licences. SDL3 plays them (common/sdl3.py, as for the voice chat). On Android there is no SDL3 beside SDL2, so SDL2_mixer does it.
+Without them or without a sound card: silence.
 
 To add one: a function that gives back samples from -1 to 1, a place in SOUNDS, and sounds.play("name") in app.py.
 """
 import array
 import ctypes as C
 import math
+import os
 import random
 
 RATE = 24000
@@ -128,9 +130,45 @@ def samples(make, seed, peak=1.0):
     return array.array("h", (int(v / top * peak * 32000) for v in sound)).tobytes()
 
 
+class Mixer:
+    """SDL2_mixer, which comes with SDL2 on Android."""
+
+    def __init__(self, library):
+        self.library, self.chunks = library, [None] * STREAMS
+
+    @classmethod
+    def start(cls):
+        if "ANDROID_ARGUMENT" not in os.environ and "CLAUDIO_TOUCH" not in os.environ:
+            return None
+        try:
+            import sdl2
+            from sdl2 import sdlmixer as library
+            if sdl2.SDL_InitSubSystem(sdl2.SDL_INIT_AUDIO) or library.Mix_OpenAudioDevice(RATE, sdl2.AUDIO_S16SYS, 1, 1024, None, 0):
+                return None
+            library.Mix_AllocateChannels(STREAMS)
+            return cls(library)
+        except Exception:                        # whatever is missing on this phone: silence
+            return None
+
+    def play(self, sound, loud):
+        m = self.library
+        channel = next((k for k in range(STREAMS) if not m.Mix_Playing(k)), None)
+        if channel is None:
+            return
+        if self.chunks[channel]:
+            m.Mix_FreeChunk(self.chunks[channel][0])
+        data = (C.c_uint8 * len(sound)).from_buffer_copy(sound)               # has to live as long as it is heard
+        self.chunks[channel] = m.Mix_QuickLoad_RAW(data, len(sound)), data
+        m.Mix_Volume(channel, max(1, round(128 * loud)))
+        m.Mix_PlayChannel(channel, self.chunks[channel][0], 0)
+
+    def close(self):
+        self.library.Mix_CloseAudio()
+
+
 class Sounds:
     def __init__(self, on=True):
-        self.on, self.streams, self.device, self.last = on, [], 0, {}
+        self.on, self.streams, self.device, self.last, self.mixer = on, [], 0, {}, None
         self.ready = {name: [samples(make, seed) for seed in range(many)] for name, (make, many, _) in SOUNDS.items()}
         try:
             from common import sdl3
@@ -153,20 +191,26 @@ class Sounds:
                     self.streams.append(stream)
         except (OSError, AttributeError):        # no library: the game goes on in silence
             self.streams = []
+        self.mixer = None if self.streams else Mixer.start()
 
     def play(self, name, loud=1.0, wait=0.0):
         """loud: 1 for what I do, less for the others. wait: seconds until it is heard."""
-        if not self.on or not self.streams:
+        if not self.on or not self.streams and not self.mixer:
             return
         many = len(self.ready[name])
         k = self.last[name] = (self.last.get(name, -1) + random.randint(1, max(1, many - 1))) % many       # not the same twice
         sound = bytes(int(wait * RATE) * 2) + self.ready[name][k]
+        if self.mixer:
+            return self.mixer.play(sound, LOUD * SOUNDS[name][2] * loud * random.uniform(.85, 1))
         stream = min(self.streams, key=self._queued)
         if not self._queued(stream):
             self._gain(stream, LOUD * SOUNDS[name][2] * loud * random.uniform(.85, 1))
             self._put(stream, sound, len(sound))
 
     def close(self):
+        if self.mixer:
+            self.mixer.close()
+            self.mixer = None
         for stream in self.streams:
             self._destroy(stream)
         if self.device:

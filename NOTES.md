@@ -15,7 +15,7 @@ Daniel's games in one place: a launcher to pick a game, and shared code. Started
 | `games/claudiosurf` | Music game from .mp3 files | 0.29 | Python, SDL3 | `ClaudioSurf.pyw` | 12 PCs with 8 players each |
 | `games/claudiohero` | Guitar practice | 0.3 | Python, SDL3 | `Claudio Hero.pyw` | no |
 | `games/claudiorillo` | Draw and guess, and ten more modes | 0.7, protocol 6 | Python, pygame-ce (SDL2) | `Jugar.bat` | 10 |
-| `games/cluno` | Card game with cheating | 0.13, protocol 10 | Python, PySDL2 (SDL2) | `Start Cluno.bat` | 8 |
+| `games/cluno` | Card game with cheating | 0.14, protocol 11 | Python, PySDL2 (SDL2) | `Start Cluno.bat` | 8 |
 | `games/claudiowars` | Top-down stealth shooter | 0.4 | Godot 4.8 | `Jugar.cmd` | 2 |
 
 ## Playing online: the same in every game

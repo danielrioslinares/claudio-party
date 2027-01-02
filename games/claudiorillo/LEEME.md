@@ -25,7 +25,7 @@ El anfitrión elige el modo en la sala. Cada uno enseña cuántos jugadores nece
 | Monstruo | Dibujas cabeza, cuerpo o piernas sin ver el resto | 2 |
 | Título falso | Inventas un título que engañe a los demás | 3 |
 | ¿De quién es? | Todos responden a una pregunta con un dibujo, y hay que adivinar de quién es cada uno | 3 |
-| El topo | Dibujáis juntos una palabra, pero uno no sabe cuál es | 4 |
+| El topo | Dibujáis juntos una palabra, pero uno no sabe cuál es | 3 |
 | Dibujos animados | Dibujas el fotograma siguiente. Se guarda como GIF | 2 |
 | Cuento | Sigues un cuento del que solo ves la última frase | 2 |
 | A varias manos | Todos añaden algo al mismo dibujo | 2 |

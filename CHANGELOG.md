@@ -1,5 +1,11 @@
 # Changes
 
+## 0.5
+
+- Cluno: no more points. Whoever has no cards left wins, and second and third are the two with the fewest. You see the first three after every round, with the best liar, the most paranoid, the unluckiest and so on.
+- Cluno: a first version for Android, only to try it. See `games/cluno/android`.
+- Everybody needs the new version to play Cluno together.
+
 ## 0.4
 
 - A new version of a game reaches everybody by itself: the launcher looks on GitHub which one is the newest. A new launcher is only needed when the launcher itself has changed, and then it asks whether to open the download page.

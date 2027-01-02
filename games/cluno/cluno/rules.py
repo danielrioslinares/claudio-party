@@ -19,9 +19,6 @@ TURN_TIMES = (10, 15, 20, 30, 45, 60, 90, 120, 180)
 TAKE_TIME = 20.0      # to take the cards you owe, but never longer than a turn; then the game hands over the rest
 MIN_RISK = 8.0        # a cheat can be called for at least this long, even if your turn comes before
 FALL, DARK_TIME = 0.35, 2.0    # the card that turns the lights off lands, and then nobody sees anything for two seconds
-PRIZES = (5, 3, 2, 1)          # points for the first four of a round, but nothing for whoever is last
-TARGETS = (0, 10, 15, 20, 30, 50, 100)        # points that win the match. 0: every round stands alone
-POINTS = 15
 LATE = 5.0            # accusing somebody who was caught this recently costs nothing
 
 # Chances of each kind of card that is not just a number. The host can ban any of them; the rest are numbers.
@@ -61,9 +58,6 @@ class Player:
         self.wins = 0
         self.immune = False        # accusing them has no consequences for them
         self.card = None           # who they are in Claudio Party, see common/profile.py
-        self.points = self.gained = 0                # in the match, and in its last round
-        self.total = collections.Counter()           # `count` of all its rounds
-        self.match = 0                               # which match that was
         self.reset()
 
     def reset(self):
@@ -87,10 +81,6 @@ class Game:
         self.time = TURN_TIME
         self.cheating = True       # without it, whatever would be a cheat is not possible, and nobody can be accused
         self.cheated = True        # the same, for the round that is being played or is over
-        self.points = POINTS       # that win the match, see TARGETS
-        self.match, self.round = 0, 0                # both counted from 1
-        self.champion = None
-        self.match_over = True     # the next round begins a new one
         self.dark = 0.0            # until when the lights are off
         self.race = None           # after a J: who has touched it, and how fast
         self.pile = []
@@ -117,7 +107,6 @@ class Game:
             return None
         self._ids += 1
         p = Player(self._ids, name, look, bot)
-        p.match = self.match
         self.players.append(p)
         if self.phase in PLAYING:
             self.give(p, START_HAND, show=False)
@@ -208,9 +197,9 @@ class Game:
 
     def choose(self, what, value):
         """The host decides, before a round: which cards do not appear ("banned"), how many a hand can hold ("most", 0: no
-        limit), the seconds for a turn ("time"), the points that win the match ("points") and whether cheating is possible ("cheating")."""
+        limit), the seconds for a turn ("time"), and whether cheating is possible ("cheating")."""
         good = {"banned": lambda: isinstance(value, (list, tuple)), "most": lambda: type(value) is int and (not value or LEAST <= value <= LARGEST),
-                "time": lambda: type(value) is int and value in TURN_TIMES, "points": lambda: type(value) is int and value in TARGETS, "cheating": lambda: type(value) is bool}
+                "time": lambda: type(value) is int and value in TURN_TIMES, "cheating": lambda: type(value) is bool}
         if self.phase in PLAYING or not isinstance(what, str) or what not in good or not good[what]():
             return False
         setattr(self, what, [k for k in CHANCES if k in value] if what == "banned" else value)
@@ -223,15 +212,8 @@ class Game:
         self.players = [p for p in self.players if not p.away]
         if len(self.players) < 2:
             return False
-        if self.match_over or not self.points:
-            self.match, self.round, self.champion, self.match_over = self.match + 1, 0, None, False
-            for p in self.players:
-                p.points, p.match = 0, self.match
-                p.total.clear()
-        self.round += 1
         for p in self.players:
             p.reset()
-            p.gained = 0
             self.give(p, START_HAND, show=False)
         while True:
             c = self.new_card()
@@ -364,34 +346,25 @@ class Game:
     def won(self):
         self.phase, self.cur, self.dark = "over", None, 0.0
         self.winner.wins += 1
-        standing = self.standing()
-        most = max(left for _, _, left in standing)
-        for p, place, left in standing:
-            p.gained = PRIZES[place - 1] if place <= len(PRIZES) and left < most else 0
-            p.points += p.gained
-            p.total.update(p.count)
-        best = sorted((p.points for p in self.players), reverse=True)
-        if self.points and best[0] >= self.points and best[0] > best[1]:         # a tie: one more round
-            self.match_over, self.champion = True, max(self.players, key=lambda p: p.points)
         self.emit("win", p=self.winner.id)
 
     def titles(self):
-        """What people will be remembered for after the match: [(title, player, why)]. Only what somebody is alone in."""
+        """What people will be remembered for after the round: [(title, player, why)]. Only what somebody is alone in."""
         def best(key, least=1, among=None):
             people = sorted(among or self.players, key=key, reverse=True)
             return people[0] if people and key(people[0]) >= least and (len(people) < 2 or key(people[1]) < key(people[0])) else None
-        n = lambda k: lambda p: p.total[k]
-        some = lambda k, one, many: (lambda p: "1 " + one if p.total[k] == 1 else "%d %s" % (p.total[k], many))
-        quiet = lambda p: p.total["Cheats tried"] - p.total["Cheats caught"]
-        touched = [p for p in self.players if p.total["J cards touched"]]
-        reflex = lambda p: p.total["Seconds to touch a J"] / p.total["J cards touched"]
-        thought = lambda p: p.total["Seconds"] / max(1, p.total["Turns"])
-        honest = [p for p in self.players if not p.total["Cheats tried"] and p.total["Turns"]]
+        n = lambda k: lambda p: p.count[k]
+        some = lambda k, one, many: (lambda p: "1 " + one if p.count[k] == 1 else "%d %s" % (p.count[k], many))
+        quiet = lambda p: p.count["Cheats tried"] - p.count["Cheats caught"]
+        touched = [p for p in self.players if p.count["J cards touched"]]
+        reflex = lambda p: p.count["Seconds to touch a J"] / p.count["J cards touched"]
+        thought = lambda p: p.count["Seconds"] / max(1, p.count["Turns"])
+        honest = [p for p in self.players if not p.count["Cheats tried"] and p.count["Turns"]]
         found = [("Best liar", best(quiet), lambda p: "1 cheat that nobody noticed" if quiet(p) == 1 else "%d cheats that nobody noticed" % quiet(p)),
                  ("Worst liar", best(n("Cheats caught")), some("Cheats caught", "cheat was called", "cheats were called")),
                  ("Most paranoid", best(n("False accusations")), some("False accusations", "false accusation", "false accusations")),
                  ("Best detective", best(n("Right accusations")), some("Right accusations", "cheater caught", "cheaters caught")),
-                 ("The only honest one", honest[0] if len(honest) == 1 and any(quiet(p) or p.total["Cheats caught"] for p in self.players) else None, lambda p: "not one cheat"),
+                 ("The only honest one", honest[0] if len(honest) == 1 and any(quiet(p) or p.count["Cheats caught"] for p in self.players) else None, lambda p: "not one cheat"),
                  ("Unluckiest", best(n("Cards they had to take")), some("Cards they had to take", "card to take", "cards to take")),
                  ("Fastest hand", best(lambda p: -reflex(p), -99, touched) if len(touched) > 1 else None, lambda p: "%.1f s to touch a J" % reflex(p)),
                  ("Slowest thinker", best(thought, .1), lambda p: "%.0f s for each turn" % thought(p))]
@@ -557,16 +530,14 @@ class Game:
     def standing(self):
         """After a round: [(player, place, cards left)]. The winner is first, then whoever has the fewest cards."""
         left = {p: 0 if p is self.winner else len(p.hand) + max(0, p.owe - p.took) for p in self.players}
-        return [(p, 1 if p is self.winner else 1 + sum(q is self.winner or n < left[p] for q, n in left.items() if q is not p), left[p]) for p in self.players]
+        left = {p: n if n or p is self.winner else 9999 for p, n in left.items()}            # whoever has just sat down did not play
+        return [(p, 1 if p is self.winner else 1 + sum(q is self.winner or n < left[p] for q, n in left.items() if q is not p), left[p] % 9999) for p in self.players]
 
     # ---- what one player is allowed to know
     def view(self, me):
         """Never put here anything `me` should not see: other hands and cheats stay on the host."""
         end = self.cur.due if self.attack and self.cur else self.deadline
-        rounds = {"goal": self.points, "round": self.round, "over": self.phase == "over" and self.match_over and bool(self.points), "champion": self.champion.id if self.champion else None}
-        if rounds["over"]:
-            rounds["titles"] = [[title, p.id, why] for title, p, why in self.titles()]
-        over = {p.id: dict({"left": left, "gained": p.gained}, **{"did": [p.count[k] for k in CHEATS]} if self.cheated else {}) for p, _, left in self.standing()} if self.phase == "over" else {}
+        over = {p.id: dict({"left": left, "place": place}, **{"did": [p.count[k] for k in CHEATS]} if self.cheated else {}) for p, place, left in self.standing()} if self.phase == "over" else {}
         return {
             "phase": self.phase, "you": me.id, "dir": self.dir,
             "cur": self.cur.id if self.cur else None,
@@ -574,10 +545,10 @@ class Game:
             "winner": self.winner.id if self.winner else None,
             "drawn": self.drawn and me is self.cur,
             "attack": self.attack, "open": self.open, "took": me.took,
-            "accuse": self.can_accuse(me), "banned": self.banned, "most": self.most, "time": self.time, "points": self.points, "cheating": self.cheating,
-            "match": rounds, "dark": max(0.0, self.dark - self.clock()),
+            "accuse": self.can_accuse(me), "banned": self.banned, "most": self.most, "time": self.time, "cheating": self.cheating,
+            "titles": [[title, p.id, why] for title, p, why in self.titles()] if self.phase == "over" else [], "dark": max(0.0, self.dark - self.clock()),
             "touched": [p.id for p in self.race["took"]] if self.race else [],
             "left": max(0.0, end - self.clock()),
             "players": [{"id": p.id, "name": p.name, "look": p.look, "n": len(p.hand), "owe": p.owe,
-                         "bot": p.bot, "away": p.away, "wins": p.wins, "points": p.points, **over.get(p.id, {})} for p in self.players],
+                         "bot": p.bot, "away": p.away, "wins": p.wins, **over.get(p.id, {})} for p in self.players],
         }

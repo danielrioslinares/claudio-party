@@ -16,7 +16,7 @@ from .cast import CAST, HONEST, USUAL
 from .looks import clean_look
 from .rules import COLOURS, MAX_PLAYERS, PLAYING, Game, is_legal
 
-VERSION = 10
+VERSION = 11
 MAX_LINE = 16384         # a client never needs to send more than this: the first message has their picture
 MAX_CONNECTIONS = 24
 MSGS_PER_SECOND = 40
@@ -182,8 +182,8 @@ class Server:
                 c.send({"t": "bye", "text": "The table is full (%d players)." % MAX_PLAYERS})
                 return False
             p.card = profile.admit(m.get("card"), [q.card for q in g.players if q is not p], p.name)
-            if before and before.match == g.match:
-                p.points, p.total = before.points, before.total
+            if before:
+                p.wins = before.wins
             token = secrets.token_urlsafe(16)
             self.tokens[token] = p
             self.log("%s sat down." % p.name)

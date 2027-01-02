@@ -13,8 +13,8 @@ from .cast import CAST
 from .draw import FONT, SUITS, Pen, symbol
 from .looks import PARTS, clean_look, random_look
 from .net import Client
-from .rules import CHANCES, COLOURS, DARK_TIME, LARGEST, LEAST, MAX_PLAYERS, MOST, PLAYING, POINTS, SLOW, TARGETS, TURN_TIME, TURN_TIMES, is_legal
-from .sdl import Screen
+from .rules import CHANCES, COLOURS, DARK_TIME, LARGEST, LEAST, MAX_PLAYERS, MOST, PLAYING, SLOW, TURN_TIME, TURN_TIMES, is_legal
+from .sdl import TOUCH, Screen
 from .server import EMOTES, VERSION, Server
 from .shapes import curve, line, oval
 from .sound import Sounds
@@ -33,7 +33,7 @@ KINDS = {k: ({"c": "wild", "v": k[4:] or "?"} if k[:4] == "wild" else {"c": "gre
              {"rev": "the direction changes", "skip": "the next one loses their turn", "wild": "always matches, you choose the colour",
               "wild+4": "always matches, you choose the colour, and the next one takes 4",
               "dark": "the lights go out for two seconds (only if cheating is allowed)", "j": "everybody has to touch it, the last one takes %d" % SLOW}.get(k, "the next one takes %s or answers" % k[1:])) for i, k in enumerate(CHANCES)}
-USUAL = {"banned": [], "most": MOST, "time": TURN_TIME, "points": POINTS, "cheating": True}       # the match settings, see Game.choose
+USUAL = {"banned": [], "most": MOST, "time": TURN_TIME, "cheating": True}       # the match settings, see Game.choose
 RETRY_TIME = 40                   # after losing the connection, keep trying this long
 
 
@@ -54,7 +54,7 @@ class App:
         self.look = clean_look(self.set.get(self.look_of) or self.set.get("look"))
         self.fields = {"name": Field(who.name if who else str(self.set.get("name", ""))[:12], 12),
                        "address": Field(str(self.set.get("address", ""))[:80], 80)}
-        self.focus = None if self.fields["name"].text else "name"
+        self.focus = None if self.fields["name"].text or TOUCH else "name"
         self.note = ""
         self.running, self.now = True, 0.0
         self.server = self.net = self.router = self.finder = self.closing = self.talk = None
@@ -79,7 +79,7 @@ class App:
         self.peeks = []                     # who was seen peeking: (player, victim, until)
         self.touched, self.touch_at = set(), 0.0      # who has touched the J, and when I saw it
         self.choosing = False               # the match settings are open
-        self.honours = True                 # after a match: who won it, or the table of its last round
+        self.honours = True                 # after a round: the first three, or the table
         self.dark_end = -99.0               # when the lights go on again
         self.about = None                   # the computer player under the mouse: (what it is like, x, y)
         self.my_turn = False
@@ -192,12 +192,21 @@ class App:
             self.table()
         else:
             self.menu()
+        if TOUCH:
+            self.screen.typing(bool(self.focus and not self.st))
+            if any(e[0] == "up" for e in events):
+                self.mouse = (-1, -1)                         # a finger that is gone points at nothing
 
     def key(self, k):
         if k == "f11":
             self.screen.fullscreen()
         elif k == "f6":
             self.hush()
+        elif k == "back":
+            if self.choosing or self.wild or self.mode or self.focus:
+                self.choosing, self.mode, self.wild, self.focus = False, None, None, None
+            elif not self.st:
+                self.running = False
         elif k in ("f4", "f5", "f7"):
             if self.talk:
                 self.talk.key("clicks" if k == "f7" else k)
@@ -800,7 +809,7 @@ class App:
         eyes = self.eyes(me, pos)
         self.face(p["look"], emo[0] if emo and emo[1] > self.now and not eyes else None, x, y, 1.15, eyes or (0, 0))
         self.text(p["name"], 146, 616, 28)
-        self.fit("%d cards, %s" % (p["n"], "%d points" % p["points"] if st["match"]["goal"] else "%d won" % p["wins"]), 146, 648, 24, 176)
+        self.fit("%d cards, %d won" % (p["n"], p["wins"]), 146, 648, 24, 176)
         for i, e in enumerate(EMOTES):
             ex, ey = 78 + (i % 3) * 86, 726 + (i // 3) * 68
             over = self.inside(ex - 42, ey - 40, 84, 66)
@@ -1060,7 +1069,7 @@ class App:
         """The match settings in words, for those who can't change them."""
         st = self.st
         return "A hand holds %s cards." % (st["most"] or "any number of"), "A turn lasts %d seconds." % st["time"], \
-            "%d points win the match." % st["points"] if st["points"] else "Every round stands alone.", "Cheating is allowed." if st["cheating"] else "Cheating is not possible."
+            "Cheating is allowed." if st["cheating"] else "Cheating is not possible."
 
     def more_or_fewer(self, x, y, w, size=24):
         players = self.st["players"]
@@ -1088,8 +1097,8 @@ class App:
             self.put(self.pen.shape("cross", 124, 174, [(line((-50, -72), (50, 72)), 11, "redink", False), (line((50, -72), (-50, 72)), 11, "redink", False)], zoom), x, y)
 
     def match_settings(self, click):
-        """Which cards appear, how many computer players there are and cards fit into a hand, how long a turn is, what wins the
-        match, and whether cheating is possible. Only the host gets here, between rounds."""
+        """Which cards appear, how many computer players there are and cards fit into a hand, how long a turn is,
+        and whether cheating is possible. Only the host gets here, between rounds."""
         if not self.choosing or self.st["host"] != self.st["you"]:
             self.choosing = False
             return
@@ -1114,10 +1123,9 @@ class App:
         for i, (name, what, steps, shown) in enumerate((
                 ("Most cards in a hand", "most", (*range(LEAST, LARGEST + 1, 2), 0), lambda n: str(n or "no limit")),
                 ("Seconds for a turn", "time", TURN_TIMES, str),
-                ("Points that win the match", "points", TARGETS, lambda n: str(n or "one round")),
                 ("Cheating", "cheating", (False, True), lambda yes: "allowed" if yes else "forbidden"))):
             at = min(range(len(steps)), key=lambda j: abs(steps[j] - st[what]))
-            by = self.stepper(name, shown(st[what]), 498 + i * 52, at > 0, at < len(steps) - 1)
+            by = self.stepper(name, shown(st[what]), 506 + i * 60, at > 0, at < len(steps) - 1)
             if by:
                 self.choose(**{what: steps[at + by]})
         if self.button("as usual", CX - 212, 708, 200, 52, size=26, on=any(st[k] != v for k, v in USUAL.items())):
@@ -1144,28 +1152,22 @@ class App:
         st, me = self.st, self.st["you"]
         cheated = "did" in st["players"][0]                         # not if the host did not allow it in this round
         cheats = lambda p: sum(p["did"][:5]) if cheated else 0
-        match, goal = st["match"], st["match"]["goal"]
-        if match["over"] and self.honours:
-            return self.match_won()
-        order = (lambda p: (-p["points"], p["left"])) if goal else (lambda p: (-cheats(p), -p["did"][5] if cheated else 0, p["left"], p["id"] != st["winner"]))
-        players = sorted(st["players"], key=order)
+        if st["winner"] and self.honours:
+            return self.podium()
+        players = sorted(st["players"], key=lambda p: p["place"])
         self.put(self.pen.panel(792, 656, "card"), 735, 346)
-        title = (self.name(st["winner"]) + " won" + (" round %d!" % match["round"] if goal else "!")) if st["winner"] else "Round over"
+        title = (self.name(st["winner"]) + " won" + "!") if st["winner"] else "Round over"
         self.fit(title, 735, 62, 50, 420, "redink", "centre")
-        if match["over"]:
-            if self.button("the match", 366, 36, 124, 42, size=22):
-                self.honours = True
-        elif goal:
-            self.text("%d points win" % goal, 372, 50, 20)
-            self.text("the match", 372, 74, 20)
+        if st["winner"] and self.button("first three", 366, 36, 124, 42, size=22):
+            self.honours = True
         most = max(map(cheats, players))
         names = [self.name(p["id"]) for p in players if cheats(p) == most]
         times = ("once" if most == 1 else "%d times" % most) + " each" * (len(names) > 1)
         names = "%d players" % len(names) if len(names) > 3 else " and ".join([", ".join(names[:-1])] * (len(names) > 1) + names[-1:])
         self.text("Nobody could cheat in this round." if not cheated else "Nobody cheated. Really?" if not most else "%s cheated the most: %s" % (names, times), 735, 108, 28, align="centre")
         columns = (("cards", "left"), ("", "peeked"), ("hid a", "card"), ("wrong", "card"), ("out of", "turn"), ("took", "fewer"), ("all", "cheats"), ("times", "caught"), ("false", "alarms")) if cheated else (("cards", "left"), ("rounds", "won"))
-        columns = ((("", "points"),) if goal else ()) + columns
-        first, step = (592, 54) if goal and cheated else (598, 61)
+        columns = (("", "place"),) + columns
+        first, step = (592, 54) if cheated else (598, 61)
         for i, (one, two) in enumerate(columns):
             self.fit(one, first + i * step, 146, 19, step - 7, align="centre")
             self.fit(two, first + i * step, 166, 19, step - 7, align="centre")
@@ -1183,14 +1185,11 @@ class App:
             if isinstance(p["look"], str) and self.inside(360, y - 22, 205, 44):
                 self.about = CAST[p["look"]]["about"], 560, y - 42
             x = first
-            if goal:
-                self.text(str(p["points"]), x, y, 32, ink if p["id"] == me else "redink" if p["points"] else "blue", align="centre")
-                if p["gained"]:
-                    self.text("+%d" % p["gained"], x + 15 + 4 * (p["points"] > 9), y - 11, 17, ink)
-                x += step
             if not p["left"] and p["id"] != st["winner"]:
                 self.text("just sat down", x, y, 22, ink)
                 continue
+            self.text(str(p["place"]), x, y, 32, ink if p["id"] == me or p["place"] > 3 else "redink", align="centre")
+            x += step
             for k, n in enumerate((p["left"], *p["did"][:5], cheats(p), *p["did"][5:]) if cheated else (p["left"], p["wins"])):
                 self.text(str(n), x + k * step, y, 30 if k >= 6 else 26, ink if k == 0 or p["id"] == me else "redink" if n and k >= 6 else ink if n else "blue", align="centre")
         pos[me] = (88, 632)
@@ -1200,27 +1199,27 @@ class App:
 
     def deal_again(self):
         """What is below the results: the next round, and what has been agreed for it."""
-        st, me, match = self.st, self.st["you"], self.st["match"]
+        st, me = self.st, self.st["you"]
         if st["host"] == me:
             self.more_or_fewer(360, 606, 142, 21)
             self.settings_button(664, 606, 206, 21, "")
             n = len(st["players"])
-            if self.button(("New match!" if match["over"] else "Next round!" if match["goal"] and match["round"] else "Deal again!") if n > 1 else "waiting for players", 882, 598, 226, 64, "pink", size=34 if n > 1 else 22, on=n > 1):
+            if self.button("Deal again!" if n > 1 else "waiting for players", 882, 598, 226, 64, "pink", size=34 if n > 1 else 22, on=n > 1):
                 self.send("start")
         else:
-            hand, turn, points, cheat = self.agreed()
+            hand, turn, cheat = self.agreed()
             self.text("Waiting for the host to deal.", 378, 598, 26)
             self.text(hand + " " + turn, 378, 628, 20)
-            self.text(points + " " + cheat, 378, 652, 20)
+            self.text(cheat, 378, 652, 20)
             self.without(945, 628, 290)
 
-    def match_won(self):
-        """Somebody has won the match: the first three, and what people will be remembered for. -> where each face is"""
-        st, match, pos = self.st, self.st["match"], {}
-        players = sorted(st["players"], key=lambda p: (p["id"] != match["champion"], -p["points"]))
+    def podium(self):
+        """The first three of the round, and what people will be remembered for. -> where each face is"""
+        st, pos = self.st, {}
+        players = sorted([p for p in st["players"] if p["left"] or p["id"] == st["winner"]], key=lambda p: p["place"])
         self.put(self.pen.panel(792, 656, "card"), 735, 346)
-        self.fit("%s won the match!" % self.name(match["champion"]), 745, 58, 48, 480, "redink", "centre")
-        if self.button("round %d" % match["round"], 366, 36, 118, 42, size=22):
+        self.fit("%s won!" % self.name(st["winner"]), 745, 58, 48, 480, "redink", "centre")
+        if self.button("everybody", 366, 36, 124, 42, size=22):
             self.honours = False
         for p, x, high, colour, zoom in zip(players, (735, 560, 910), (108, 86, 68), ("hi", "grey", "orange"), (1.15, .85, .85)):
             emo = self.emo.get(p["id"])
@@ -1229,9 +1228,9 @@ class App:
             self.face(p["look"], emo[0] if emo and emo[1] > self.now else None, *pos[p["id"]], zoom)
             ink = "onhi" if colour == "hi" else "ink"
             self.fit(self.name(p["id"]), x, 366 - high + 24, 26, 146, ink, "centre")
-            self.text("%d points" % p["points"], x, 366 - high + 47, 20, ink, align="centre")
+            self.text("no cards left" if not p["left"] else "1 card left" if p["left"] == 1 else "%d cards left" % p["left"], x, 366 - high + 47, 20, ink, align="centre")
         seats = self.seats
-        for i, (title, pid, why) in enumerate([t for t in match["titles"] if t[1] in seats][:8]):
+        for i, (title, pid, why) in enumerate([t for t in st["titles"] if t[1] in seats][:8]):
             x, y = 372 + i % 2 * 372, 410 + i // 2 * 48
             self.face(seats[pid]["look"], None, x + 20, y, .4)
             self.fit("%s: %s" % (title, self.name(pid).replace("You", "you")), x + 46, y - 9, 23, 310, "redink")

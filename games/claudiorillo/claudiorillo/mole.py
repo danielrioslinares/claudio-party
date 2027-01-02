@@ -1,6 +1,6 @@
 """The mole: everybody draws the same word on one canvas, one stroke each, but one of them does not know the word."""
 import random
-from .modes import LAPS, MOLES, STROKE
+from .modes import MOLES, STROKE, laps
 from .words import almost, one, right
 
 PENS = [(240, 84, 79), (250, 195, 40), (47, 158, 98), (52, 120, 220), (150, 95, 210), (255, 130, 50), (70, 190, 190), (240, 120, 175),      # like the eight faces
@@ -19,6 +19,8 @@ class Mole:
             return
         self.moles += 1
         random.shuffle(o)
+        if len(o) < 4:                           # with three people and a new mole each time, everybody would know the last one
+            self.had = {}
         least = min(self.had.get(q.id, 0) for q in o)
         self.mole = next(q for q in o if self.had.get(q.id, 0) == least)
         self.had[self.mole.id] = least + 1
@@ -39,7 +41,7 @@ class Mole:
     def _next_stroke(self):
         while True:
             self.at += 1
-            if self.at >= len(self.crew) * LAPS or not self.mole.on:
+            if self.at >= len(self.crew) * laps(len(self.crew)) or not self.mole.on:
                 self.done = set()
                 self.go("accuse", 20)
                 break
@@ -113,7 +115,7 @@ class Mole:
         else:
             v["word"] = self.word[L][0]
         if ph == "strokes":
-            v.update(now=self.crew[self.at % len(self.crew)].id, lap=self.at // len(self.crew) + 1, laps=LAPS, secs=STROKE)
+            v.update(now=self.crew[self.at % len(self.crew)].id, lap=self.at // len(self.crew) + 1, laps=laps(len(self.crew)), secs=STROKE)
         elif ph == "accuse":
             v.update(mine=self.accused.get(p.id), voted=len(self.accused))
         else:

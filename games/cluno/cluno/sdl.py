@@ -3,6 +3,7 @@
 SDL has no smooth lines, so a picture is painted bigger than needed (see `picture`) and halved until it
 has its final size. Each halving averages 2 x 2 dots into one, which softens the edges."""
 import ctypes
+import os
 import sys
 import time
 import warnings
@@ -13,8 +14,9 @@ with warnings.catch_warnings():
     import sdl2 as S
     from sdl2 import sdlttf as T
 
+TOUCH = "ANDROID_ARGUMENT" in os.environ or "CLAUDIO_TOUCH" in os.environ       # fingers instead of a mouse; the second one is for trying that on a PC
 KEYS = {S.SDLK_BACKSPACE: "backspace", S.SDLK_TAB: "tab", S.SDLK_RETURN: "enter", S.SDLK_KP_ENTER: "enter",
-        S.SDLK_ESCAPE: "escape", S.SDLK_F11: "f11", S.SDLK_F4: "f4", S.SDLK_F5: "f5", S.SDLK_F6: "f6", S.SDLK_F7: "f7"}
+        S.SDLK_ESCAPE: "escape", S.SDLK_F11: "f11", S.SDLK_F4: "f4", S.SDLK_F5: "f5", S.SDLK_F6: "f6", S.SDLK_F7: "f7", S.SDLK_AC_BACK: "back"}
 
 
 class Error(Exception):
@@ -39,13 +41,14 @@ class Pic:
 class Screen:
     def __init__(self, title, size, font):
         S.SDL_SetHint(S.SDL_HINT_WINDOWS_DPI_SCALING, b"1")       # sharp on scaled Windows screens
+        S.SDL_SetHint(b"SDL_ANDROID_TRAP_BACK_BUTTON", b"1")      # the game decides what "back" means
         if S.SDL_Init(S.SDL_INIT_VIDEO):
             raise Error(S.SDL_GetError().decode("utf-8", "replace"))
         if T.TTF_Init():
             raise Error(T.TTF_GetError().decode("utf-8", "replace"))
         mid = S.SDL_WINDOWPOS_CENTERED
         self.window = must(S.SDL_CreateWindow(title.encode(), mid, mid, size[0], size[1],
-                                              S.SDL_WINDOW_RESIZABLE | S.SDL_WINDOW_ALLOW_HIGHDPI))
+                                              S.SDL_WINDOW_RESIZABLE | S.SDL_WINDOW_ALLOW_HIGHDPI | (S.SDL_WINDOW_FULLSCREEN if "ANDROID_ARGUMENT" in os.environ else 0)))
         self.ren = self._renderer()
         info = S.SDL_RendererInfo()
         S.SDL_GetRendererInfo(self.ren, ctypes.byref(info))
@@ -62,7 +65,8 @@ class Screen:
         self.pre = S.SDL_SetTextureBlendMode(self._target(1, 1), self.blend) == 0
         if not self.pre:
             self.blend = S.SDL_BLENDMODE_BLEND
-        S.SDL_StartTextInput()
+        self.writing = None
+        self.typing(not TOUCH)
 
     def _renderer(self):
         """The graphics card if possible, plain software if not."""
@@ -76,6 +80,12 @@ class Screen:
             if ren:
                 return ren
         return must(None)
+
+    def typing(self, on):
+        """Whether text is wanted. A phone shows its keyboard then, and it covers half of the screen."""
+        if on != self.writing:
+            self.writing = on
+            S.SDL_StartTextInput() if on else S.SDL_StopTextInput()
 
     # ---- window
     def size(self):
@@ -114,7 +124,7 @@ class Screen:
         real = self.size()
         sx, sy = real[0] / max(1, w.value), real[1] / max(1, h.value)
         while S.SDL_PollEvent(ctypes.byref(e)):
-            if e.type == S.SDL_QUIT:
+            if e.type in (S.SDL_QUIT, S.SDL_APP_TERMINATING):
                 out.append(("quit",))
             elif e.type in (S.SDL_RENDER_TARGETS_RESET, S.SDL_RENDER_DEVICE_RESET):
                 out.append(("lost",))                  # the graphics card dropped our pictures
@@ -160,6 +170,8 @@ class Screen:
     def picture(self, w, h, paint, times=4, rim=(0, 0, 0)):
         """Run paint() on a canvas `times` bigger (1, 2 or 4), then shrink it to w x h.
         rim: usual colour of the outline, for the software renderer."""
+        if TOUCH and max(w, h) > 700:
+            times = min(times, 2)                         # a phone has less memory, and finer dots
         while times > 1 and max(w, h) * times > self.biggest:
             times //= 2
         tex = self._target(w * times, h * times)

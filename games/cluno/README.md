@@ -61,12 +61,11 @@ The connection is not encrypted, so only share the address with people you want 
 - Anybody can play a card at any moment, but out of turn it is cheating. The game goes on from whoever played it.
   Your last card has to wait for your turn.
 
-## A match
+## Who wins
 
-Several rounds make a match. In each, the first four get 5, 3, 2 and 1 points, but whoever is last gets nothing. Equal hands get equal points.
-Whoever reaches 15 points first wins the match. If two are level at the top, there is one more round.
+Whoever gets rid of all their cards wins the round. Second and third are the two with the fewest cards left. Equal hands share a place.
 At the end you see the first three, and who was the best liar, the worst one, the most paranoid, the best detective, the unluckiest and so on.
-The host can choose another number of points, or single rounds. If you lose the connection between two rounds, your points wait for you.
+**everybody** shows the whole table, with who cheated how often.
 
 ## Computer players
 
@@ -103,7 +102,6 @@ The numbers always stay. Below are:
 - how many computer players sit at the table. The buttons **add computer** and **remove one** outside the settings do the same
 - the most cards that a hand can hold: 10 to 60, or no limit
 - the seconds for a turn: 10 to 180. Who has to take cards has the same time, but at most 20 seconds
-- the points that win the match: 10 to 100, or **one round**
 - whether cheating is allowed. If not, cards that don't match can't be played, nobody can peek, hide cards, play out of turn or take too few,
   and the last card wins at once
 
@@ -128,6 +126,10 @@ Your microphone is open as soon as another person sits at the table. Red waves s
 
 The clicks of your mouse would tell everybody that you are cheating, so they are taken out of what the others hear. In the middle of a word
 a click can still be heard a little. If your voice sounds strange, turn that off with `F7` or the button **my mouse clicks**.
+
+## On a phone
+
+A first version for Android is in `android/`, see the README there.
 
 ## Files
 

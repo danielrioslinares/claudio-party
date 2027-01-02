@@ -524,66 +524,40 @@ class Rules(unittest.TestCase):
         g.choose("cheating", False)
         self.assertEqual(cards(), 0)                             # no use for it
 
-    def test_a_match(self):
+    def test_first_three(self):
+        """Whoever has no cards wins, and then come those with the fewest."""
         g, p, now = table(6)
-        self.assertEqual((g.match, g.round, g.points), (1, 1, 15))
+        for q, n in zip(p[1:], (4, 2, 4, 9, 5)):
+            q.hand = [card(5000 + k, "red", "3") for k in range(n)]
+        p[5].owe, p[5].took = 3, 1                               # cards they still owe count too
+        g.begin(p[0])
+        p[0].hand = [card(6000, g.pile[-1]["col"], "3")]
+        self.assertTrue(all("place" not in x for x in g.view(p[1])["players"]))
+        g.play(p[0], 6000)
+        now[0] += 11
+        g.tick()
+        self.assertEqual((g.phase, g.winner), ("over", p[0]))
+        places = lambda: [(x["place"], x["left"]) for x in g.view(p[1])["players"]]
+        self.assertEqual(places(), [(1, 0), (3, 4), (2, 2), (3, 4), (6, 9), (5, 7)])
+        g.add("New")                                             # sits down now, and has not played
+        self.assertEqual(places(), [(1, 0), (3, 4), (2, 2), (3, 4), (6, 9), (5, 7), (7, 0)])
+        self.assertFalse(g.choose("points", 15))                 # there is nothing else to win
 
-        def win(q, *left):
-            """q wins the round, and the others have that many cards left."""
-            g.phase, g.owe = "play", 0
-            for other, n in zip([o for o in g.players if o is not q], left):
-                other.hand, other.owe = [card(5000 + k, "red", "3") for k in range(n)], 0
-            g.begin(q)
-            q.hand, q.owe = [card(6000, g.pile[-1]["col"], "3")], 0
-            g.play(q, 6000)
-            now[0] += 11
-            g.tick()
-            self.assertEqual((g.phase, g.winner), ("over", q))
-        win(p[0], 2, 4, 4, 5, 9)
-        self.assertEqual([q.points for q in p], [5, 3, 2, 2, 0, 0])
-        self.assertEqual([x["gained"] for x in g.view(p[1])["players"]], [5, 3, 2, 2, 0, 0])
-        self.assertEqual((g.match_over, g.view(p[1])["match"]), (False, {"goal": 15, "round": 1, "over": False, "champion": None}))
-        g.start()
-        self.assertEqual((g.round, [q.points for q in p], [q.gained for q in p]), (2, [5, 3, 2, 2, 0, 0], [0] * 6))
-        win(p[1], 7, 7, 7, 7, 7)                                 # all the others are last: nothing for them
-        self.assertEqual([q.points for q in p], [5, 8, 2, 2, 0, 0])
-        p[0].points, p[1].points = 12, 10
-        g.start()
-        win(p[1], 2, 8, 8, 8, 8)
-        self.assertEqual(([q.points for q in p[:2]], g.match_over), ([15, 15], False))      # a tie: nobody has won yet
-        g.start()
-        self.assertEqual((g.match, g.round), (1, 4))
-        g.remove(p[5])
-        new = g.add("New")
-        win(p[0], 3, 3, 3, 3, 1)
-        self.assertEqual((g.match_over, g.champion, p[0].points, new.points), (True, p[0], 20, 3))
-        self.assertEqual(g.view(p[2])["match"]["champion"], p[0].id)
-        g.choose("points", 0)
-        self.assertFalse(g.view(p[2])["match"]["over"])
-        g.choose("points", 30), g.start()
-        self.assertEqual((g.match, g.round, [q.points for q in g.players], g.champion), (2, 1, [0] * 6, None))
-        g.phase = "over"
-        g.choose("points", 0), g.start()
-        self.assertEqual((g.match, g.round), (3, 1))             # every round stands alone
-        g.phase = "over"
-        g.start()
-        self.assertEqual((g.match, g.round), (4, 1))
-
-    def test_titles_after_the_match(self):
+    def test_titles_after_the_round(self):
         g, p, now = table(5)
         for q, what in zip(p, ({"Cheats tried": 9, "Cheats caught": 1, "Turns": 10, "Seconds": 50, "Cards they had to take": 7, "J cards touched": 2, "Seconds to touch a J": 1.0},
                                {"Cheats tried": 5, "Cheats caught": 4, "Turns": 10, "Seconds": 120, "False accusations": 3, "J cards touched": 4, "Seconds to touch a J": 8.0},
                                {"Turns": 9, "Seconds": 20, "Right accusations": 1, "Cards they had to take": 7}, {"Cheats tried": 1, "Turns": 3}, {"Cheats tried": 2, "Cheats caught": 1, "Turns": 3})):
-            q.total.update(what)
+            q.count.update(what)
         self.assertEqual([(title, q.name, why) for title, q, why in g.titles()], [
             ("Best liar", "P0", "8 cheats that nobody noticed"), ("Worst liar", "P1", "4 cheats were called"), ("Most paranoid", "P1", "3 false accusations"),
             ("Best detective", "P2", "1 cheater caught"), ("The only honest one", "P2", "not one cheat"),
             ("Fastest hand", "P0", "0.5 s to touch a J"), ("Slowest thinker", "P1", "12 s for each turn")])          # two are equally unlucky
         for q in p:
-            q.total.clear()
+            q.count.clear()
         self.assertEqual(g.titles(), [])
-        g.phase, g.match_over = "play", True
-        self.assertNotIn("titles", g.view(p[0])["match"])        # never during a round
+        q.count["Cheats tried"] = 3
+        self.assertEqual(g.view(p[0])["titles"], [])             # never during a round
 
     def test_a_hand_has_a_limit(self):
         g, p, now = table()
@@ -670,7 +644,7 @@ class Rules(unittest.TestCase):
                 now[0] += r.random() * 3
                 p, q, k = r.choice(g.players), r.choice(g.players), r.random()
                 if g.phase == "over":
-                    settings = {"points": r.choice((0, 10, 20)), "banned": r.sample(sorted(CHANCES), 3), "most": r.choice((0, 10, 12, 24)), "cheating": r.random() < .6, "time": r.choice((10, 30, 180))}
+                    settings = {"banned": r.sample(sorted(CHANCES), 3), "most": r.choice((0, 10, 12, 24)), "cheating": r.random() < .6, "time": r.choice((10, 30, 180))}
                     self.assertTrue(all(g.choose(*q) for q in settings.items()))
                     g.start()
                 elif g.phase == "touch" and k < .8:
@@ -988,7 +962,7 @@ class Network(unittest.TestCase):
             self.assertEqual({m["p"] for m in c.all if m.get("k") == "touch"}, {p["id"] for p in c.st["players"]})
             self.assertEqual([len(m["who"]) for m in c.all if m.get("k") == "slow"], [1])
 
-    def test_points_survive_a_lost_connection(self):
+    def test_wins_survive_a_lost_connection(self):
         a = self.join("Ana", host="k")
         self.until(lambda: a.st, [a])
         b = self.join("Leo")
@@ -998,17 +972,17 @@ class Network(unittest.TestCase):
         g, me = self.s.game, b.st["you"]
 
         def over():
-            g.winner = g.get(me)
+            g.winner, g.get(me).hand = g.get(me), []
             g.won()
             self.s.push()
         self.s.loop.call_soon_threadsafe(over)
         self.until(lambda: b.st["phase"] == "over", [a, b])
         b.close()
         self.until(lambda: len(a.st["players"]) == 2, [a])
-        points = lambda c, name: next(p["points"] for p in c.st["players"] if p["name"] == name)
+        wins = lambda c, name: next(p["wins"] for p in c.st["players"] if p["name"] == name)
         b2, c = self.join("Leo", token=b.token), self.join("Nora", token="nonsense")
         self.until(lambda: len(a.st["players"]) == 4 and b2.st and c.st, [a, b2, c])
-        self.assertEqual((points(a, "Leo"), points(a, "Nora")), (5, 0))
+        self.assertEqual((wins(a, "Leo"), wins(a, "Nora")), (1, 0))
 
     def test_full_table(self):
         cs = [self.join("H", host="k")]
@@ -1422,7 +1396,51 @@ class Window(unittest.TestCase):
         self.assertTrue(a.talk.clicks)
         a.talk = None
 
-    def test_end_of_a_match_in_the_window(self):
+    def test_with_fingers(self):
+        """On a phone: nothing stays under a finger that is gone, the keyboard only comes when it is needed, and there is a button to go back."""
+        app, a, g, p, now, heard, sent, tell = self.table_for_one()
+        wanted, a.screen.typing = [], lambda on: wanted.append(on)
+        before, app.TOUCH = app.TOUCH, True
+        try:
+            at = a.ox + 720 * a.k, a.oy + 800 * a.k
+            a.step([("move", *at), ("down", 1, *at)])
+            self.assertEqual(round(a.mouse[0]), 720)
+            a.step([("up", 1, *at)])
+            self.assertEqual((a.mouse, wanted[-1]), ((-1, -1), False))
+            a.choosing = True
+            a.step([("key", "back")])
+            self.assertEqual((a.choosing, a.running), (False, True))
+            a.step([("key", "back")])
+            self.assertTrue(a.running and a.st)                      # nobody leaves a round by accident
+            a.st, a.focus = None, "name"
+            a.step([])
+            self.assertTrue(wanted[-1])
+            a.step([("key", "back")]), a.step([("key", "back")])
+            self.assertFalse(a.running or wanted[-1])
+        finally:
+            app.TOUCH = before
+
+    def test_what_goes_to_android(self):
+        """build.py takes only some files of common/. Nothing that the game needs may be missing."""
+        here = os.path.dirname(os.path.abspath(__file__))
+        if not os.path.isdir(os.path.join(here, "android")):
+            return
+        with open(os.path.join(here, "android", "build.py"), encoding="utf-8") as src:
+            build = {"__file__": src.name, "__name__": "build"}
+            exec(src.read(), build)
+        needed = set()
+        for folder in (os.path.join(here, "cluno"), os.path.join(here, "..", "..", "common")):
+            for f in os.listdir(folder):
+                if f.endswith(".py") and (folder.endswith("cluno") or f[:-3] in build["COMMON"]):
+                    with open(os.path.join(folder, f), encoding="utf-8") as src:
+                        for n in ast.walk(ast.parse(src.read())):
+                            if isinstance(n, ast.ImportFrom) and (n.module == "common" or n.level and folder.endswith("common")):
+                                needed |= {n.module} if n.module not in (None, "common") else {x.name for x in n.names}
+        self.assertLessEqual(needed, set(build["COMMON"]))
+        self.assertTrue({"net", "profile", "voice", "files"} <= needed, needed)
+        self.assertEqual([build["number"](v) for v in ("0.14", "0.14.2", "1.0")], [1400, 1402, 1000000])
+
+    def test_end_of_a_round_in_the_window(self):
         app, a, g, p, now, heard, sent, tell = self.table_for_one()
         texts, put = [], a.text
         a.text = lambda t, *x, **y: texts.append(t) or put(t, *x, **y)
@@ -1431,22 +1449,18 @@ class Window(unittest.TestCase):
         def click(x, y):
             a.step([("move", x, y), ("down", 1, x, y)]), a.step([("up", 1, x, y)])
             texts.clear(), a.step([])
-        g.winner, p[1].hand = p[1], []
-        p[1].total["Cheats tried"] = 4
-        g.won()
-        tell()
-        self.assertTrue({"Count Cluno won round 1!", "15 points win", "+5", "Next round!"} <= set(texts), texts)
-        click(450, 218)
-        self.assertIn(CAST["count"]["about"], texts)
-        g.phase, p[1].points = "play", 12
+        g.winner, p[1].hand, p[2].hand = p[1], [], p[2].hand[:1]
+        p[1].count["Cheats tried"] = 4
         g.won()
         tell()
         click(1300, 860)
-        self.assertTrue({"Count Cluno won the match!", "17 points", "Best liar: Count Cluno", "4 cheats that nobody noticed", "New match!"} <= set(texts), texts)
+        self.assertTrue({"Count Cluno won!", "no cards left", "1 card left", "%d cards left" % len(p[0].hand), "Best liar: Count Cluno", "4 cheats that nobody noticed", "Deal again!"} <= set(texts), texts)
         click(420, 57)
-        self.assertTrue({"Count Cluno won round 1!", "the match", "New match!"} <= set(texts), texts)
+        self.assertTrue({"Count Cluno won!", "first three", "place", "1", "2", "3"} <= set(texts), texts)
+        click(450, 218)
+        self.assertIn(CAST["count"]["about"], texts)
         click(420, 57)
-        self.assertIn("Count Cluno won the match!", texts)
+        self.assertIn("no cards left", texts)
         g.start()
         tell()
         self.assertTrue(a.honours)
@@ -1518,7 +1532,7 @@ class Window(unittest.TestCase):
         for _ in range(40):
             click(792, 446)
         self.assertEqual((len(g.players), asked[5:]), (3, ["kickbot"] * 5))             # people stay
-        for what, y, down, up in (("most", 498, 22, 24), ("time", 550, 45, 60), ("points", 602, 10, 15), ("cheating", 654, False, True)):
+        for what, y, down, up in (("most", 506, 22, 24), ("time", 566, 45, 60), ("cheating", 626, False, True)):
             click(792, y)
             self.assertEqual(getattr(g, what), down)
             click(968, y)
@@ -1526,12 +1540,12 @@ class Window(unittest.TestCase):
             click(792, y)
             for _ in range(30):
                 click(792, y)
-        self.assertEqual((g.most, g.time, g.points, g.cheating), (10, 10, 0, False))
+        self.assertEqual((g.most, g.time, g.cheating), (10, 10, False))
         kept = app.read_json(app.SETTINGS, {})
         self.assertEqual((kept["most"], kept["time"], kept["cheating"]), (10, 10, False))
         for _ in range(30):
-            click(968, 498), click(968, 550), click(968, 602)
-        self.assertEqual((g.most, g.time, g.points), (0, 180, 100))
+            click(968, 506), click(968, 566)
+        self.assertEqual((g.most, g.time), (0, 180))
         click(608, 734)
         self.assertEqual({k: getattr(g, k) for k in app.USUAL}, app.USUAL)
         s = Server(0, settings={"most": 12, "time": 7, "cheating": False, "banned": ["j"], "phase": "x"})          # what was kept, with a mistake in it
